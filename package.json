@@ -1,0 +1,117 @@
+{
+  "name": "webcell",
+  "version": "0.4.1",
+  "description": "Multi-Space: Install any website as an isolated desktop app",
+  "main": "./out/main/index.js",
+  "author": "WebCell",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "preview": "electron-vite preview",
+    "postinstall": "electron-builder install-app-deps",
+    "pack": "npm run build && electron-builder --dir",
+    "dist": "npm run build && electron-builder",
+    "dist:win": "powershell -ExecutionPolicy Bypass -File scripts/build-win.ps1",
+    "dist:mac": "npm run build && electron-builder --mac",
+    "dist:store": "powershell -ExecutionPolicy Bypass -File scripts/build-store.ps1"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
+    "better-sqlite3": "^12.10.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.2.0",
+    "uuid": "^11.1.0",
+    "zustand": "^5.0.3"
+  },
+  "devDependencies": {
+    "@electron-toolkit/preload": "^3.0.1",
+    "@electron-toolkit/utils": "^4.0.0",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "electron": "^34.2.0",
+    "electron-builder": "^25.1.8",
+    "electron-vite": "^5.0.0",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.8.2",
+    "vite": "^7.0.0"
+  },
+  "build": {
+    "appId": "com.webcell.app",
+    "productName": "WebCell",
+    "copyright": "Copyright © 2026 WebCell",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "out/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "assets/icons/icon.ico",
+        "to": "app.ico"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icons/icon.ico",
+      "publisherName": "WebCell",
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "icons/icon.ico",
+      "uninstallerIcon": "icons/icon.ico"
+    },
+    "appx": {
+      "applicationId": "WebCell",
+      "backgroundColor": "#0f0f13",
+      "displayName": "WebCell",
+      "identityName": "BelievingKing.WebCell",
+      "publisher": "CN=40D336EE-3E29-44BB-B761-C9FE243BACB0",
+      "publisherDisplayName": "Believing King",
+      "languages": [
+        "en-US"
+      ]
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "assets/icons/icon.icns",
+      "category": "public.app-category.productivity",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "assets/entitlements.mac.plist",
+      "entitlementsInherit": "assets/entitlements.mac.plist"
+    },
+    "dmg": {
+      "backgroundColor": "#0f0f13",
+      "window": {
+        "width": 540,
+        "height": 380
+      }
+    }
+  }
+}

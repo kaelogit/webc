@@ -1,0 +1,344 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+/* Theme tokens — scoped to html so body cannot override inherited vars */
+:root,
+html[data-theme='midnight'] {
+  --surface: 9 9 11;
+  --surface-raised: 15 15 18;
+  --surface-card: 19 19 24;
+  --surface-hover: 26 26 34;
+  --accent: 99 102 241;
+  --accent-hover: 129 140 248;
+  --accent-muted: 79 70 229;
+  --text: 255 255 255;
+  --text-muted: 113 113 122;
+  --text-muted-2: 82 82 91;
+  --border: 255 255 255;
+  --border-opacity: 0.07;
+}
+
+html[data-theme='obsidian'] {
+  --surface: 0 0 0;
+  --surface-raised: 10 10 10;
+  --surface-card: 16 16 16;
+  --surface-hover: 24 24 24;
+  --accent: 250 250 250;
+  --accent-hover: 255 255 255;
+  --accent-muted: 161 161 170;
+  --text: 255 255 255;
+  --text-muted: 113 113 122;
+  --text-muted-2: 82 82 91;
+  --border-opacity: 0.07;
+}
+
+html[data-theme='light'] {
+  --surface: 250 250 250;
+  --surface-raised: 255 255 255;
+  --surface-card: 255 255 255;
+  --surface-hover: 244 244 245;
+  --accent: 79 70 229;
+  --accent-hover: 67 56 202;
+  --accent-muted: 99 102 241;
+  --text: 24 24 27;
+  --text-muted: 113 113 122;
+  --text-muted-2: 161 161 170;
+  --border-opacity: 0.1;
+}
+
+html[data-theme='paper'] {
+  --surface: 250 249 245;
+  --surface-raised: 255 255 255;
+  --surface-card: 255 255 255;
+  --surface-hover: 245 242 237;
+  --accent: 180 83 9;
+  --accent-hover: 146 64 14;
+  --accent-muted: 217 119 6;
+  --text: 28 25 23;
+  --text-muted: 120 113 108;
+  --text-muted-2: 168 162 158;
+  --border-opacity: 0.12;
+}
+
+html[data-theme='snow'] {
+  --surface: 248 250 252;
+  --surface-raised: 255 255 255;
+  --surface-card: 255 255 255;
+  --surface-hover: 241 245 249;
+  --accent: 37 99 235;
+  --accent-hover: 29 78 216;
+  --accent-muted: 59 130 246;
+  --text: 15 23 42;
+  --text-muted: 100 116 139;
+  --text-muted-2: 148 163 184;
+  --border-opacity: 0.1;
+}
+
+html[data-theme='sand'] {
+  --surface: 245 243 238;
+  --surface-raised: 250 250 249;
+  --surface-card: 255 255 255;
+  --surface-hover: 231 229 228;
+  --accent: 217 119 6;
+  --accent-hover: 180 83 9;
+  --accent-muted: 245 158 11;
+  --text: 28 25 23;
+  --text-muted: 120 113 108;
+  --text-muted-2: 168 162 158;
+  --border-opacity: 0.12;
+}
+
+html[data-theme='sky'] {
+  --surface: 240 249 255;
+  --surface-raised: 255 255 255;
+  --surface-card: 255 255 255;
+  --surface-hover: 224 242 254;
+  --accent: 2 132 199;
+  --accent-hover: 3 105 161;
+  --accent-muted: 14 165 233;
+  --text: 12 74 110;
+  --text-muted: 71 85 105;
+  --text-muted-2: 100 116 139;
+  --border-opacity: 0.1;
+}
+
+html[data-theme='lavender'] {
+  --surface: 250 245 255;
+  --surface-raised: 255 255 255;
+  --surface-card: 255 255 255;
+  --surface-hover: 243 232 255;
+  --accent: 124 58 237;
+  --accent-hover: 109 40 217;
+  --accent-muted: 139 92 246;
+  --text: 46 16 101;
+  --text-muted: 107 114 128;
+  --text-muted-2: 156 163 175;
+  --border-opacity: 0.1;
+}
+
+html[data-theme='mint'] {
+  --surface: 240 253 244;
+  --surface-raised: 255 255 255;
+  --surface-card: 255 255 255;
+  --surface-hover: 220 252 231;
+  --accent: 22 163 74;
+  --accent-hover: 21 128 61;
+  --accent-muted: 34 197 94;
+  --text: 20 83 45;
+  --text-muted: 82 98 88;
+  --text-muted-2: 134 148 138;
+  --border-opacity: 0.1;
+}
+
+html[data-theme='ocean'] {
+  --surface: 12 18 34;
+  --surface-raised: 17 24 39;
+  --surface-card: 21 30 48;
+  --surface-hover: 30 41 59;
+  --accent: 14 165 233;
+  --accent-hover: 56 189 248;
+  --accent-muted: 2 132 199;
+  --text: 255 255 255;
+  --text-muted: 113 113 122;
+  --text-muted-2: 82 82 91;
+  --border-opacity: 0.07;
+}
+
+html[data-theme='forest'] {
+  --surface: 10 18 14;
+  --surface-raised: 17 26 20;
+  --surface-card: 21 32 26;
+  --surface-hover: 30 45 36;
+  --accent: 34 197 94;
+  --accent-hover: 74 222 128;
+  --accent-muted: 22 163 74;
+  --text: 255 255 255;
+  --text-muted: 113 113 122;
+  --text-muted-2: 82 82 91;
+  --border-opacity: 0.07;
+}
+
+html[data-theme='rose'] {
+  --surface: 18 10 16;
+  --surface-raised: 26 17 22;
+  --surface-card: 32 22 28;
+  --surface-hover: 45 30 38;
+  --accent: 244 114 182;
+  --accent-hover: 249 168 212;
+  --accent-muted: 219 39 119;
+  --text: 255 255 255;
+  --text-muted: 113 113 122;
+  --text-muted-2: 82 82 91;
+  --border-opacity: 0.07;
+}
+
+html[data-theme='sunset'] {
+  --surface: 18 12 8;
+  --surface-raised: 26 20 16;
+  --surface-card: 32 26 20;
+  --surface-hover: 45 36 28;
+  --accent: 251 146 60;
+  --accent-hover: 253 186 116;
+  --accent-muted: 234 88 12;
+  --text: 255 255 255;
+  --text-muted: 113 113 122;
+  --text-muted-2: 82 82 91;
+  --border-opacity: 0.07;
+}
+
+body {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: rgb(var(--surface));
+  color: rgb(var(--text));
+}
+
+html[data-theme-mode='light'] .text-white {
+  color: rgb(var(--text));
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+}
+
+html[data-theme-mode='light'] ::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.15);
+}
+
+@layer components {
+  .glass-panel {
+    @apply bg-surface-card border border-border rounded-2xl;
+  }
+
+  .btn-primary {
+    @apply px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-accent hover:bg-accent-hover transition-all shadow-glow-sm disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply px-5 py-2.5 rounded-xl text-sm font-medium text-muted hover:text-white bg-surface-hover hover:bg-surface-hover border border-border transition-all disabled:opacity-50;
+  }
+
+  .btn-icon {
+    @apply w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-white hover:bg-surface-hover transition;
+  }
+
+  .input-field {
+    @apply w-full bg-surface-hover border border-border rounded-xl px-4 py-2.5 text-white placeholder-muted text-sm focus:outline-none focus:border-accent/60 focus:ring-1 focus:ring-accent/30 transition;
+  }
+
+  html[data-theme-mode='light'] .input-field {
+    color: rgb(var(--text));
+  }
+
+  /* All modal/form inputs — fixes invisible typing on light theme */
+  input,
+  textarea,
+  select {
+    color: rgb(var(--text));
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: rgb(var(--text-muted));
+  }
+
+  select option {
+    background: rgb(var(--surface-card));
+    color: rgb(var(--text));
+  }
+
+  .page-header {
+    @apply px-8 py-6 border-b border-border;
+  }
+
+  .page-title {
+    @apply text-white text-2xl font-bold tracking-tight;
+  }
+
+  html[data-theme-mode='light'] .page-title {
+    color: rgb(var(--text));
+  }
+
+  .page-subtitle {
+    @apply text-muted text-sm mt-1;
+  }
+
+  .preset-card {
+    @apply p-4 rounded-xl border border-border bg-surface-hover/50 hover:bg-surface-hover hover:border-border-strong transition-all text-left;
+  }
+
+  .preset-card-active {
+    @apply border-accent/50 bg-accent/5 ring-1 ring-accent/30;
+  }
+
+  .alert-error {
+    @apply bg-red-500/10 border border-red-500/25 text-red-400 rounded-xl p-3 text-sm;
+  }
+
+  .nav-item {
+    @apply w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all;
+  }
+
+  .nav-item-active {
+    @apply bg-accent/10 text-accent-hover border border-accent/20;
+  }
+
+  .nav-item-inactive {
+    @apply text-muted hover:text-white hover:bg-surface-hover border border-transparent;
+  }
+
+  html[data-theme-mode='light'] .nav-item-inactive:hover {
+    color: rgb(var(--text));
+  }
+
+  .app-card {
+    @apply bg-surface-card border border-border rounded-2xl p-4 hover:border-border-strong hover:bg-surface-hover/30 transition-all shadow-card;
+  }
+
+  .catalog-card {
+    @apply bg-surface-card border border-border rounded-xl p-4 hover:border-accent/30 hover:shadow-glow-sm transition-all;
+  }
+
+  .chip {
+    @apply px-3.5 py-1.5 rounded-full text-xs font-medium transition-all border;
+  }
+
+  .chip-active {
+    @apply bg-accent text-white border-accent;
+  }
+
+  .chip-inactive {
+    @apply bg-surface-hover text-muted border-border hover:text-white hover:border-border-strong;
+  }
+
+  .theme-swatch {
+    @apply relative rounded-xl border-2 border-transparent overflow-hidden cursor-pointer transition-all hover:scale-[1.02];
+  }
+
+  .theme-swatch-active {
+    @apply border-accent ring-2 ring-accent/30;
+  }
+}
