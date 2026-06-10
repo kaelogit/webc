@@ -1,4 +1,4 @@
-import { session, Session, dialog, BrowserWindow } from 'electron'
+import { session, Session, dialog, BrowserWindow, session as electronSession } from 'electron'
 import { join } from 'path'
 import { TRACKER_BLOCK_PATTERNS } from '../shared/trackers'
 import type { AppRecord } from './db'
@@ -7,6 +7,7 @@ import { getOrCreateFingerprint, parseFingerprint, serializeFingerprint } from '
 import { saveFingerprint } from './db'
 import { getProxyForApp } from './proxyStoreManager'
 import { getPreferences } from './preferencesManager'
+import { getUserAgentForPreset, isVerticalPreset } from '../shared/deviceProfile'
 
 const configuredSessions = new WeakSet<Session>()
 const downloadHandlersAttached = new WeakSet<Session>()
@@ -78,11 +79,20 @@ export async function configureAppSession(
     await appSession.setProxy({ mode: 'direct' })
   }
 
-  appSession.setUserAgent(fingerprint.userAgent)
+  // Use Chromium's real UA on desktop so Client Hints match. Mobile preset keeps a phone UA for layout.
+  if (isVerticalPreset(appRecord.window_preset)) {
+    appSession.setUserAgent(getUserAgentForPreset('vertical'))
+  } else {
+    appSession.setUserAgent(electronSession.defaultSession.getUserAgent())
+  }
   ensureTrackerBlocking(appSession)
   applySessionPreferences(appSession)
 
   appSession.setPermissionRequestHandler((_webContents, permission, callback) => {
+    if (permission === 'notifications' && getPreferences().backgroundNotifications) {
+      callback(true)
+      return
+    }
     if (
       permission === 'media' ||
       permission === 'geolocation' ||
@@ -97,6 +107,7 @@ export async function configureAppSession(
   })
 
   appSession.setPermissionCheckHandler((_webContents, permission) => {
+    if (permission === 'notifications' && getPreferences().backgroundNotifications) return true
     if (permission === 'media' || permission === 'geolocation') return false
     return true
   })

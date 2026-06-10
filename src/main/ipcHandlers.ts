@@ -18,6 +18,7 @@ import {
   type SpaceRecord
 } from './db'
 import {
+  closeAllAppWindows,
   deleteApp,
   installFromCatalog,
   launchApp,
@@ -42,6 +43,14 @@ import { hashPin, verifyPin, isValidPin } from './lockManager'
 import { listAvailableProxies, listProxyInventory, provisionProxy } from './proxyStoreManager'
 import { PROXY_PLANS } from '../shared/proxyStore'
 import { resolveRendererIconUrl } from './iconCache'
+import {
+  getBadgeCounts,
+  refreshBackgroundAgents,
+  setBadge,
+  showAppNotification,
+  stopAllBackgroundAgents
+} from './backgroundNotificationManager'
+import { parseBadgeFromTitle } from '../shared/notificationBadge'
 
 export function registerIpcHandlers(): void {
   ipcMain.on('fingerprint:get', (event, appId: string) => {
@@ -112,7 +121,7 @@ export function registerIpcHandlers(): void {
     const apps = getApps()
     return Promise.all(
       apps.map(async (appRecord) => {
-        const icon_url = await resolveRendererIconUrl(appRecord.id, appRecord.icon_url)
+        const icon_url = await resolveRendererIconUrl(appRecord.id, appRecord.icon_url, appRecord.url)
         return icon_url ? { ...appRecord, icon_url } : appRecord
       })
     )
@@ -239,6 +248,13 @@ export function registerIpcHandlers(): void {
 
   ipcMain.handle('license:get-limit', () => FREE_APP_LIMIT)
 
+  ipcMain.handle('session:clear-local', () => {
+    closeAllAppWindows()
+    stopAllBackgroundAgents()
+    replaceAll([], [], [])
+    setPremium(false)
+  })
+
   ipcMain.handle('shell:open-external', (_event, url: string) => {
     shell.openExternal(url)
   })
@@ -273,6 +289,7 @@ export function registerIpcHandlers(): void {
       applyPreferencesToAllSessions(getApps().map((a) => a.id))
     }
     if (updates.theme != null) applyThemeToAllWindows(prefs.theme)
+    if (updates.backgroundNotifications != null) void refreshBackgroundAgents()
     return prefs
   })
 
@@ -299,8 +316,32 @@ export function registerIpcHandlers(): void {
     startup_mode?: 'restore' | 'home'
     external_link_policy?: 'new_tab' | 'external_browser'
     url?: string
+    background_notify?: boolean
   }) => {
-    return updateAppSettings(payload.appId, payload)
+    const updated = updateAppSettings(payload.appId, payload)
+    void refreshBackgroundAgents()
+    return updated
+  })
+
+  ipcMain.handle('notifications:get-badges', () => getBadgeCounts())
+
+  ipcMain.on('app-notification:intercept', (_event, payload: {
+    appId?: string
+    title?: string
+    body?: string
+    icon?: string
+  }) => {
+    if (!payload?.appId) return
+    showAppNotification(payload.appId, {
+      title: payload.title ?? '',
+      body: payload.body,
+      icon: payload.icon
+    })
+  })
+
+  ipcMain.on('app-notification:title', (_event, payload: { appId?: string; title?: string }) => {
+    if (!payload?.appId || payload.title == null) return
+    setBadge(payload.appId, parseBadgeFromTitle(payload.title))
   })
 
   ipcMain.handle('apps:clear-storage', async (_event, payload: {

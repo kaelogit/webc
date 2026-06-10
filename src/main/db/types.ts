@@ -29,6 +29,7 @@ export interface AppRecord {
   instance_number: number
   last_opened: string | null
   created_at: string
+  background_notify: boolean
 }
 
 export interface SpaceRecord {

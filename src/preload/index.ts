@@ -29,6 +29,7 @@ export interface AppRecord {
   instance_number: number
   last_opened: string | null
   created_at: string
+  background_notify: boolean
 }
 
 export interface SpaceRecord {
@@ -141,6 +142,7 @@ const api = {
       startup_mode?: 'restore' | 'home'
       external_link_policy?: 'new_tab' | 'external_browser'
       url?: string
+      background_notify?: boolean
     }): Promise<AppRecord | undefined> => ipcRenderer.invoke('apps:update-settings', payload),
     clearStorage: (payload: {
       appId: string
@@ -192,6 +194,9 @@ const api = {
     getPremium: (): Promise<boolean> => ipcRenderer.invoke('license:get-premium'),
     getLimit: (): Promise<number> => ipcRenderer.invoke('license:get-limit')
   },
+  session: {
+    clearLocal: (): Promise<void> => ipcRenderer.invoke('session:clear-local')
+  },
   shell: {
     openExternal: (url: string): Promise<void> => ipcRenderer.invoke('shell:open-external', url)
   },
@@ -205,6 +210,44 @@ const api = {
       const handler = (_: Electron.IpcRendererEvent, theme: string) => callback(theme)
       ipcRenderer.on('theme:changed', handler)
       return () => ipcRenderer.removeListener('theme:changed', handler)
+    }
+  },
+  notifications: {
+    getBadges: (): Promise<Record<string, number>> => ipcRenderer.invoke('notifications:get-badges'),
+    onBadgesChanged: (callback: (badges: Record<string, number>) => void): (() => void) => {
+      const handler = (_: Electron.IpcRendererEvent, badges: Record<string, number>) => callback(badges)
+      ipcRenderer.on('notifications:badges-changed', handler)
+      return () => ipcRenderer.removeListener('notifications:badges-changed', handler)
+    }
+  },
+  app: {
+    getVersion: (): Promise<string> => ipcRenderer.invoke('app:get-version')
+  },
+  updates: {
+    getState: (): Promise<{
+      phase: string
+      channel: 'direct' | 'store'
+      currentVersion: string
+      latestVersion?: string
+      percent?: number
+      error?: string
+    }> => ipcRenderer.invoke('updates:get-state'),
+    check: () => ipcRenderer.invoke('updates:check'),
+    download: () => ipcRenderer.invoke('updates:download'),
+    install: (): Promise<void> => ipcRenderer.invoke('updates:install'),
+    onState: (
+      callback: (state: {
+        phase: string
+        channel: 'direct' | 'store'
+        currentVersion: string
+        latestVersion?: string
+        percent?: number
+        error?: string
+      }) => void
+    ): (() => void) => {
+      const handler = (_: Electron.IpcRendererEvent, state: unknown) => callback(state as never)
+      ipcRenderer.on('updates:state', handler)
+      return () => ipcRenderer.removeListener('updates:state', handler)
     }
   }
 }

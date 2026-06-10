@@ -12,6 +12,9 @@ export interface WebCellPreferences {
   askDownloadLocation: boolean
   launchAtLogin: boolean
   autoSync: boolean
+  sidebarCollapsed: boolean
+  onboardingCompleted: boolean
+  backgroundNotifications: boolean
 }
 
 export const SEARCH_ENGINES: { id: SearchEngine; label: string }[] = [
@@ -28,7 +31,10 @@ export function defaultPreferences(downloadPath = ''): WebCellPreferences {
     downloadPath,
     askDownloadLocation: false,
     launchAtLogin: false,
-    autoSync: true
+    autoSync: true,
+    sidebarCollapsed: false,
+    onboardingCompleted: false,
+    backgroundNotifications: true
   }
 }
 
@@ -50,6 +56,9 @@ export function normalizePreferences(raw: Partial<WebCellPreferences>, downloadP
     ...defaults,
     ...raw,
     theme: normalizeThemeId(raw.theme),
-    downloadPath: raw.downloadPath?.trim() ? raw.downloadPath : defaults.downloadPath || downloadPath
+    downloadPath: raw.downloadPath?.trim() ? raw.downloadPath : defaults.downloadPath || downloadPath,
+    sidebarCollapsed: raw.sidebarCollapsed ?? defaults.sidebarCollapsed,
+    onboardingCompleted: raw.onboardingCompleted ?? defaults.onboardingCompleted,
+    backgroundNotifications: raw.backgroundNotifications ?? defaults.backgroundNotifications
   }
 }

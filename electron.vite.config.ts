@@ -13,7 +13,8 @@ export default defineConfig({
         input: {
           index: resolve('src/preload/index.ts'),
           fingerprint: resolve('src/preload/fingerprint.ts'),
-          browserShell: resolve('src/preload/browserShell.ts')
+          browserShell: resolve('src/preload/browserShell.ts'),
+          webviewGuest: resolve('src/preload/webviewGuest.ts')
         }
       }
     }
@@ -28,6 +29,9 @@ export default defineConfig({
       }
     },
     plugins: [react()],
+    define: {
+      'import.meta.env.VITE_MS_STORE': JSON.stringify(process.env.VITE_MS_STORE ?? '')
+    },
     build: {
       rollupOptions: {
         input: {

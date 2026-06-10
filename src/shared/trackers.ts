@@ -5,8 +5,6 @@ export const TRACKER_BLOCK_PATTERNS = [
   '*://*.google-analytics.com/*',
   '*://*.analytics.google.com/*',
   '*://*.googletagmanager.com/*',
-  '*://*.facebook.net/*',
-  '*://*.connect.facebook.net/*',
   '*://*.hotjar.com/*',
   '*://*.mixpanel.com/*',
   '*://*.segment.io/*',

@@ -20,7 +20,7 @@ interface AppState {
   isPremium: boolean
   pendingUnlockAppId: string | null
   pendingLayoutAppId: string | null
-  fetchApps: () => Promise<void>
+  fetchApps: (opts?: { silent?: boolean }) => Promise<void>
   installFromCatalog: (catalogId: string, spaceId?: string | null, window?: WindowConfig) => Promise<AppRecord>
   requestOpen: (id: string) => Promise<void>
   confirmLayoutAndOpen: (id: string, window: WindowConfig) => Promise<void>
@@ -44,6 +44,7 @@ interface AppState {
     startup_mode?: 'restore' | 'home'
     external_link_policy?: 'new_tab' | 'external_browser'
     url?: string
+    background_notify?: boolean
   }) => Promise<void>
   updateFromCatalog: (appId: string) => Promise<AppRecord>
   setAppLayout: (appId: string, window: WindowConfig) => Promise<AppRecord>
@@ -62,8 +63,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   pendingUnlockAppId: null,
   pendingLayoutAppId: null,
 
-  fetchApps: async () => {
-    set({ loading: true })
+  fetchApps: async (opts) => {
+    const silent = opts?.silent ?? get().apps.length > 0
+    if (!silent) set({ loading: true })
     const isPremium = useSubscriptionStore.getState().isPremium
     const api = getWebcell()
     const [apps, appLimit] = await Promise.all([api.apps.list(), api.license.getLimit()])
@@ -110,7 +112,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   launchApp: async (id) => {
     await getWebcell().apps.launch(id)
-    await get().fetchApps()
+    const now = new Date().toISOString()
+    set((state) => ({
+      apps: state.apps.map((a) => (a.id === id ? { ...a, last_opened: now } : a))
+    }))
   },
 
   unlockAndLaunch: async (id, pin) => {
@@ -154,7 +159,11 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   updateFromCatalog: async (appId) => {
     const updated = await getWebcell().apps.updateFromCatalog(appId)
-    await pushAppToCloud(updated)
+    try {
+      await pushAppToCloud(updated)
+    } catch (err) {
+      console.warn('Cloud sync after update failed:', err)
+    }
     await get().fetchApps()
     return updated
   },

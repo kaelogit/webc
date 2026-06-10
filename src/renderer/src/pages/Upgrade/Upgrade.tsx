@@ -3,6 +3,13 @@ import { useSubscriptionStore } from '../../store/subscriptionStore'
 import { useAuthStore } from '../../store/authStore'
 import { supabase } from '../../lib/supabase'
 import { formatPrice, PREMIUM_MONTHLY_PRICE } from '@shared/pricing'
+import { UI_COPY } from '@shared/uiCopy'
+import {
+  formatTrialDaysLeft,
+  getTrialPaySoonMessage,
+  isActiveTrial,
+  trialUrgencyTone
+} from '@shared/planDisplay'
 
 const CHECKOUT_URL = import.meta.env.VITE_PAYSTACK_CHECKOUT_URL as string | undefined
 
@@ -63,6 +70,9 @@ export default function UpgradePage() {
     await fetchSubscription()
   }
 
+  const onTrial = isActiveTrial(trialDaysRemaining)
+  const trialUrgency = onTrial && trialDaysRemaining != null ? trialUrgencyTone(trialDaysRemaining) : 'calm'
+
   if (isPaidPremium) {
     return (
       <div className="flex-1 bg-surface flex items-center justify-center p-8">
@@ -78,19 +88,39 @@ export default function UpgradePage() {
   return (
     <div className="flex-1 bg-surface overflow-auto flex items-center justify-center p-8">
       <div className="max-w-md w-full bg-surface-card border border-border rounded-2xl p-8 text-center">
+        {onTrial && trialDaysRemaining != null && (
+          <div
+            className={`mb-6 rounded-xl px-4 py-3 text-left border ${
+              trialUrgency === 'urgent'
+                ? 'bg-amber-500/10 border-amber-500/30'
+                : 'bg-accent/10 border-accent/30'
+            }`}
+          >
+            <p className="text-white text-sm font-semibold">Premium trial active</p>
+            <p
+              className={`text-lg font-bold mt-1 ${
+                trialUrgency === 'urgent' ? 'text-amber-300' : 'text-accent-hover'
+              }`}
+            >
+              {formatTrialDaysLeft(trialDaysRemaining)}
+            </p>
+            <p className="text-xs text-muted mt-2 leading-relaxed">{getTrialPaySoonMessage(trialDaysRemaining)}</p>
+          </div>
+        )}
+
         <div className="text-3xl mb-4">✦</div>
-        <h1 className="text-white text-2xl font-bold">WebCell Premium</h1>
-        <p className="text-muted text-sm mt-2">Free plan includes 5 apps. Premium is unlimited.</p>
+        <h1 className="text-white text-2xl font-bold">
+          {onTrial ? 'Keep Premium after your trial' : 'WebCell Premium'}
+        </h1>
+        <p className="text-muted text-sm mt-2">
+          {onTrial
+            ? 'Subscribe now so unlimited apps and sync continue when the trial ends.'
+            : 'Free plan includes 5 apps. Premium is unlimited.'}
+        </p>
         <p className="text-4xl font-bold text-white mt-4">
           {formatPrice(PREMIUM_MONTHLY_PRICE)}
           <span className="text-lg text-muted font-normal">/month</span>
         </p>
-
-        {trialDaysRemaining != null && trialDaysRemaining > 0 && (
-          <p className="text-accent-hover text-sm mt-3">
-            Premium trial active · {trialDaysRemaining} days left · unlimited apps
-          </p>
-        )}
 
         <ul className="text-left text-sm text-muted mt-8 space-y-3">
           <li>✓ Unlimited installed apps</li>
@@ -115,17 +145,29 @@ export default function UpgradePage() {
           </button>
         )}
 
-        <button
-          onClick={handleUpgrade}
-          disabled={loading}
-          className="w-full mt-3 py-3 rounded-xl bg-accent hover:bg-accent-hover text-white font-semibold transition disabled:opacity-50"
-        >
-          {loading ? 'Opening checkout…' : 'Upgrade to Premium — pay now'}
-        </button>
+        {UI_COPY.showExternalPremiumCheckout ? (
+          <>
+            <button
+              onClick={handleUpgrade}
+              disabled={loading}
+              className="w-full mt-3 py-3 rounded-xl bg-accent hover:bg-accent-hover text-white font-semibold transition disabled:opacity-50"
+            >
+              {loading
+                ? 'Opening checkout…'
+                : onTrial
+                  ? `Subscribe — ${formatPrice(PREMIUM_MONTHLY_PRICE)}/month`
+                  : 'Upgrade to Premium — pay now'}
+            </button>
 
-        <p className="text-[11px] text-muted-2 mt-3 leading-relaxed">
-          You can pay without starting the trial. The trial is optional and one-time per account.
-        </p>
+            {!onTrial && canStartTrial && (
+              <p className="text-[11px] text-muted-2 mt-3 leading-relaxed">
+                New accounts get a one-time 7-day Premium trial on first sign-in.
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="text-xs text-muted mt-6 leading-relaxed">{UI_COPY.premiumStoreNote}</p>
+        )}
 
         <button onClick={handleRefresh} className="text-xs text-muted hover:text-white mt-3">
           Already paid? Refresh status

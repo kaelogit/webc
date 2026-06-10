@@ -10,7 +10,7 @@
 - [x] `PACKAGING.md` — full distribution guide
 - [x] Supabase sync for purchased proxies + lock state
 
-## Phase 5 — Browser shell & polish ✅ (v0.4.1)
+## Phase 5 — Browser shell & polish ✅ (v0.4.2)
 
 - [x] **Browser shell** — tabs, toolbar, context menus, home URL
 - [x] **Display modes** — Vertical (phone), Classic (top tabs), Wide (sidebar tabs)
@@ -24,7 +24,7 @@
 
 ---
 
-## v0.4.1 — Ready to ship
+## v0.4.2 — Ready to ship
 
 Operational checklist before release:
 
@@ -35,7 +35,7 @@ Operational checklist before release:
 5. Submit to Microsoft Store (optional)
 6. Sign & notarize macOS build (optional)
 
-## Future (not in v0.4.1)
+## Future (not in v0.4.2)
 
 - Chrome extension support
 - Multiple profiles per app (WebCatalog-style — intentionally skipped)

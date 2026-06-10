@@ -1,6 +1,13 @@
+import { getCatalogApp } from '@shared/catalog'
 import { supabase } from './supabase'
 import { useAuthStore } from '../store/authStore'
 import type { AppRecord, SpaceRecord, PurchasedProxyRecord } from '../env'
+
+function resolveCloudIconUrl(app: AppRecord): string | null {
+  if (app.icon_url && !app.icon_url.startsWith('webcell-icon://')) return app.icon_url
+  if (app.catalog_id) return getCatalogApp(app.catalog_id)?.icon ?? null
+  return null
+}
 
 export async function pullFromCloud(): Promise<{
   apps: AppRecord[]
@@ -87,7 +94,7 @@ export async function pushAppToCloud(app: AppRecord): Promise<void> {
     catalog_revision: app.catalog_revision,
     name: app.name,
     url: app.url,
-    icon_url: app.icon_url,
+    icon_url: resolveCloudIconUrl(app),
     proxy_mode: app.proxy_mode,
     proxy_server: app.proxy_server,
     proxy_port: app.proxy_port,

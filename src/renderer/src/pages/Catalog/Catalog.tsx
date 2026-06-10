@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { APP_CATALOG, CATALOG_CATEGORIES, searchCatalog, type CatalogApp, type CatalogCategory } from '@shared/catalog'
 import { useAppStore } from '../../store/appStore'
+import { UI_COPY } from '@shared/uiCopy'
 import DisplayModeModal from '../../components/DisplayModeModal'
 
 export default function CatalogPage() {
@@ -30,7 +31,7 @@ export default function CatalogPage() {
       <div className="flex-1 bg-surface overflow-auto">
         <div className="page-header">
           <h1 className="page-title">App Catalog</h1>
-          <p className="page-subtitle">{APP_CATALOG.length} apps ready to install</p>
+          <p className="page-subtitle">{UI_COPY.catalogReady(APP_CATALOG.length)}</p>
         </div>
 
         <div className="p-8 space-y-5">
@@ -64,7 +65,7 @@ export default function CatalogPage() {
                     <img
                       src={catalogApp.icon}
                       alt=""
-                      className="w-11 h-11 rounded-xl bg-surface-hover ring-1 ring-border"
+                      className="w-11 h-11 rounded-xl object-cover bg-surface-hover ring-1 ring-border"
                       onError={(e) => {
                         ;(e.target as HTMLImageElement).src = `https://www.google.com/s2/favicons?domain=${catalogApp.url}&sz=128`
                       }}
@@ -80,7 +81,7 @@ export default function CatalogPage() {
                     disabled={atLimit}
                     className="w-full btn-primary py-2 text-xs disabled:opacity-40"
                   >
-                    {count > 0 ? `Install Again (${count})` : 'Install'}
+                    {count > 0 ? UI_COPY.addAgain(count) : UI_COPY.addVerb}
                   </button>
                 </div>
               )
@@ -97,7 +98,7 @@ export default function CatalogPage() {
           onClose={() => setPendingApp(null)}
           onConfirm={async (windowConfig) => {
             await installFromCatalog(pendingApp.id, undefined, windowConfig)
-            setSuccess(`${pendingApp.name} installed!`)
+            setSuccess(UI_COPY.addedSuccess(pendingApp.name))
             setPendingApp(null)
             setTimeout(() => setSuccess(null), 3000)
           }}

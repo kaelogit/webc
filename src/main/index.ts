@@ -2,16 +2,26 @@ import { app, BrowserWindow, nativeImage, shell } from 'electron'
 import { existsSync } from 'fs'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import { initDatabase, migrateFingerprints } from './db'
+import { initDatabase, migrateFingerprints, migrateAppDefaults, migrateVerticalFoldDimensions } from './db'
 import { initPreferences, getPreferences, applyLaunchAtLogin } from './preferencesManager'
 import { registerIpcHandlers } from './ipcHandlers'
 import { registerBrowserShellHandlers } from './browserShellHandlers'
 import { closeAllAppWindows, launchApp } from './appManager'
+import {
+  refreshBackgroundAgents,
+  setDashboardWindow,
+  stopAllBackgroundAgents,
+  getActiveAgentCount
+} from './backgroundNotificationManager'
 import { applyThemeToAllWindows } from './themeBridge'
 import { THEME_BACKGROUNDS } from '../shared/themes'
 import { registerIconProtocolSchemes, registerIconProtocolHandler } from './iconProtocol'
+import { initUpdateManager, registerUpdateHandlers } from './updateManager'
 
 registerIconProtocolSchemes()
+
+// Reduce automation signals picked up by reCAPTCHA Enterprise and similar checks.
+app.commandLine.appendSwitch('disable-blink-features', 'AutomationControlled')
 
 function getLaunchAppId(argv: string[]): string | undefined {
   return argv.find((a) => a.startsWith('--launch-app='))?.split('=')[1]
@@ -90,12 +100,18 @@ if (gotSingleInstanceLock) {
 
     initDatabase()
     migrateFingerprints()
+    migrateAppDefaults()
+    migrateVerticalFoldDimensions()
     initPreferences()
+    registerUpdateHandlers()
     registerIpcHandlers()
     registerBrowserShellHandlers()
     applyLaunchAtLogin(getPreferences().launchAtLogin)
     applyThemeToAllWindows(getPreferences().theme)
-    createMainWindow()
+    const mainWindow = createMainWindow()
+    setDashboardWindow(mainWindow)
+    initUpdateManager(mainWindow)
+    void refreshBackgroundAgents()
 
     if (pendingLaunchAppId) {
       setTimeout(() => {
@@ -109,10 +125,11 @@ if (gotSingleInstanceLock) {
   })
 
   app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit()
+    if (process.platform !== 'darwin' && getActiveAgentCount() === 0) app.quit()
   })
 
   app.on('before-quit', () => {
     closeAllAppWindows()
+    stopAllBackgroundAgents()
   })
 }

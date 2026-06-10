@@ -32,14 +32,32 @@ Produces: `release/WebCell Setup x.x.x.exe`
    - `identityName` — from Partner Center (e.g. `YourPublisher.WebCell`)
    - `publisher` — your CN from signing certificate
    - `publisherDisplayName` — your company name
-4. Add `assets/icons/icon.ico` (see `assets/icons/README.md`)
-5. Build:
+4. Add `assets/icons/icon.ico` and `icon.png` (see `assets/icons/README.md`)
+5. Generate Store tile assets (required — without these, APPX uses Electron placeholder icons and certification fails with **10.1.1.11**):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/generate-store-assets.ps1
+```
+
+This writes WebCell-branded tiles to `assets/appx/` (base logos + scaled/high-DPI variants). **Do not submit without these.**
+
+6. Build:
 
 ```bash
 npm run dist:store
 ```
 
-6. Upload `release/*.appx` to Partner Center → submit for certification
+The store build regenerates tiles, packages the APPX, and runs `scripts/verify-store-appx.ps1` to confirm custom icons were embedded (not SampleAppx/Electron defaults).
+
+7. Upload `release/*.appx` to Partner Center → Packages → submit for certification
+
+See [docs/STORE-LISTING.md](docs/STORE-LISTING.md) for Partner Center description text (policy **10.1.5**) and listing image checklist.
+
+### If certification fails on tiles again
+
+1. Rename the `.appx` to `.zip` and open it — confirm `assets/StoreLogo.png`, `Square150x150Logo.png`, etc. show **WebCell** art (not the Electron atom).
+2. Re-run `npm run dist:store` on a machine that has `assets/icons/icon.png` or `assets/icons/icons/128x128.png`.
+3. In Partner Center **Store listings**, upload the images from `assets/store/` for the listing tiles (separate from on-device APPX tiles).
 
 ---
 

@@ -2,9 +2,11 @@ import type { AppStartupMode, ExternalLinkPolicy } from './preferences'
 
 export type { AppStartupMode, ExternalLinkPolicy }
 
+export const DEFAULT_STARTUP_MODE: AppStartupMode = 'restore'
+
 export const STARTUP_MODES: { id: AppStartupMode; label: string; description: string }[] = [
-  { id: 'home', label: 'Open home page', description: 'Always start on the app home URL' },
-  { id: 'restore', label: 'Continue where you left off', description: 'Restore your last open tabs' }
+  { id: 'restore', label: 'Continue where you left off', description: 'Restore your last open tabs' },
+  { id: 'home', label: 'Open home page', description: 'Always start on the app home URL' }
 ]
 
 export const EXTERNAL_LINK_POLICIES: { id: ExternalLinkPolicy; label: string; description: string }[] = [
@@ -17,7 +19,7 @@ export const EXTERNAL_LINK_POLICIES: { id: ExternalLinkPolicy; label: string; de
 ]
 
 export function normalizeStartupMode(raw: string | undefined | null): AppStartupMode {
-  return raw === 'restore' ? 'restore' : 'home'
+  return raw === 'home' ? 'home' : 'restore'
 }
 
 export function normalizeExternalLinkPolicy(raw: string | undefined | null): ExternalLinkPolicy {

@@ -20,12 +20,12 @@ export default function Register() {
   }
 
   return (
-    <AuthLayout title="Create your account" subtitle="Free plan · 5 apps · optional 7-day Premium trial">
+    <AuthLayout title="Create your account" subtitle="7-day Premium trial included · unlimited apps during trial">
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <AuthError message={error} />}
         {success && (
           <div className="bg-green-500/10 border border-green-500/30 text-green-400 rounded-lg p-3 text-sm">
-            Account created! Sign in — you&apos;re on the free plan (5 apps).
+            Account created! Sign in to start your 7-day Premium trial.
           </div>
         )}
         <AuthInput label="Full name" type="text" value={name} onChange={setName} placeholder="Your name" required />

@@ -1,7 +1,7 @@
 {
   "name": "webcell",
-  "version": "0.4.1",
-  "description": "Multi-Space: Install any website as an isolated desktop app",
+  "version": "0.4.3",
+  "description": "Organize websites in isolated desktop windows with spaces and per-app security",
   "main": "./out/main/index.js",
   "author": "WebCell",
   "license": "UNLICENSED",
@@ -20,6 +20,8 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
     "better-sqlite3": "^12.10.0",
+    "electron-updater": "^6.6.2",
+    "png-to-ico": "^2.1.8",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.2.0",
@@ -57,6 +59,10 @@
       {
         "from": "assets/icons/icon.ico",
         "to": "app.ico"
+      },
+      {
+        "from": "scripts/register-app-shortcut.ps1",
+        "to": "register-app-shortcut.ps1"
       }
     ],
     "win": {
@@ -112,6 +118,11 @@
         "width": 540,
         "height": 380
       }
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "kaelogit",
+      "repo": "webc"
     }
   }
 }

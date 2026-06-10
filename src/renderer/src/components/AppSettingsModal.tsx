@@ -5,6 +5,8 @@ import { useAppStore } from '../store/appStore'
 import { useProxyStore } from '../store/proxyStore'
 import { STARTUP_MODES, EXTERNAL_LINK_POLICIES } from '@shared/appSettings'
 import { getWindowPresetLabel } from '@shared/windowPresets'
+import { toast } from '../store/toastStore'
+import Modal from './Modal'
 
 type Section = 'general' | 'network' | 'links' | 'storage'
 
@@ -24,7 +26,7 @@ export default function AppSettingsModal({
   const { updateProxy, updateSettings } = useAppStore()
   const { purchased, fetchPurchased } = useProxyStore()
   const [section, setSection] = useState<Section>('general')
-  const [startupMode, setStartupMode] = useState(app.startup_mode ?? 'home')
+  const [startupMode, setStartupMode] = useState(app.startup_mode ?? 'restore')
   const [homeUrl, setHomeUrl] = useState(app.url)
   const [linkPolicy, setLinkPolicy] = useState(app.external_link_policy ?? 'new_tab')
   const [mode, setMode] = useState<'none' | 'custom' | 'store'>(app.proxy_mode)
@@ -33,16 +35,16 @@ export default function AppSettingsModal({
   const [username, setUsername] = useState(app.proxy_username ?? '')
   const [password, setPassword] = useState(app.proxy_password ?? '')
   const [purchaseId, setPurchaseId] = useState(app.proxy_purchase_id ?? '')
+  const [backgroundNotify, setBackgroundNotify] = useState(app.background_notify ?? true)
   const [saving, setSaving] = useState(false)
   const [clearing, setClearing] = useState<string | null>(null)
-  const [msg, setMsg] = useState('')
 
   useEffect(() => {
     fetchPurchased()
   }, [fetchPurchased])
 
   useEffect(() => {
-    setStartupMode(app.startup_mode ?? 'home')
+    setStartupMode(app.startup_mode ?? 'restore')
     setHomeUrl(app.url)
     setLinkPolicy(app.external_link_policy ?? 'new_tab')
     setMode(app.proxy_mode)
@@ -51,20 +53,21 @@ export default function AppSettingsModal({
     setUsername(app.proxy_username ?? '')
     setPassword(app.proxy_password ?? '')
     setPurchaseId(app.proxy_purchase_id ?? '')
+    setBackgroundNotify(app.background_notify ?? true)
   }, [app])
 
   const saveGeneral = async () => {
     setSaving(true)
-    setMsg('')
     try {
       await updateSettings({
         appId: app.id,
         startup_mode: startupMode,
-        url: homeUrl.trim() || app.url
+        url: homeUrl.trim() || app.url,
+        background_notify: backgroundNotify
       })
-      setMsg('General settings saved')
+      toast.success('General settings saved')
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Save failed')
+      toast.error(err instanceof Error ? err.message : 'Save failed')
     } finally {
       setSaving(false)
     }
@@ -72,7 +75,6 @@ export default function AppSettingsModal({
 
   const saveNetwork = async () => {
     setSaving(true)
-    setMsg('')
     try {
       await updateProxy({
         id: app.id,
@@ -83,9 +85,9 @@ export default function AppSettingsModal({
         password: mode === 'custom' ? password : undefined,
         purchaseId: mode === 'store' ? purchaseId : undefined
       })
-      setMsg('Network settings saved')
+      toast.success('Network settings saved')
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Save failed')
+      toast.error(err instanceof Error ? err.message : 'Save failed')
     } finally {
       setSaving(false)
     }
@@ -93,12 +95,11 @@ export default function AppSettingsModal({
 
   const saveLinks = async () => {
     setSaving(true)
-    setMsg('')
     try {
       await updateSettings({ appId: app.id, external_link_policy: linkPolicy })
-      setMsg('Link rules saved — reopen the app to apply')
+      toast.success('Link rules saved — reopen the app to apply')
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Save failed')
+      toast.error(err instanceof Error ? err.message : 'Save failed')
     } finally {
       setSaving(false)
     }
@@ -106,12 +107,11 @@ export default function AppSettingsModal({
 
   const clearStorage = async (scope: 'cache' | 'cookies' | 'storage' | 'all') => {
     setClearing(scope)
-    setMsg('')
     try {
       await window.webcell.apps.clearStorage({ appId: app.id, scope })
-      setMsg(`${scope} cleared. Reload the app window.`)
+      toast.success(`${scope} cleared. Reload the app window.`)
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Clear failed')
+      toast.error(err instanceof Error ? err.message : 'Clear failed')
     } finally {
       setClearing(null)
     }
@@ -125,36 +125,41 @@ export default function AppSettingsModal({
   ]
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4">
-      <div className="glass-panel w-full max-w-3xl shadow-2xl max-h-[90vh] flex overflow-hidden">
-        <aside className="w-44 shrink-0 border-r border-border p-3 space-y-1">
-          <p className="text-[10px] uppercase tracking-wider text-muted px-2 py-1">{app.name}</p>
-          {NAV.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setSection(item.id)}
-              className={`w-full text-left px-3 py-2 rounded-lg text-xs transition ${
-                section === item.id
-                  ? 'bg-accent/10 text-accent-hover'
-                  : 'text-muted hover:text-white hover:bg-surface-hover'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </aside>
+    <Modal
+      title="App settings"
+      onClose={onClose}
+      size="xl"
+      hideHeader
+      contentClassName="p-0 flex overflow-hidden min-h-[420px]"
+      panelClassName="max-h-[90vh]"
+    >
+      <aside className="w-44 shrink-0 border-r border-border p-3 space-y-1">
+        <p className="text-[10px] uppercase tracking-wider text-muted px-2 py-1">{app.name}</p>
+        {NAV.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setSection(item.id)}
+            className={`w-full text-left px-3 py-2 rounded-lg text-xs transition ${
+              section === item.id
+                ? 'bg-accent/10 text-accent-hover'
+                : 'text-muted hover:text-white hover:bg-surface-hover'
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </aside>
 
-        <div className="flex-1 flex flex-col min-w-0">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
-            <h2 className="text-white font-semibold">App settings</h2>
-            <button onClick={onClose} className="btn-icon">
-              ✕
-            </button>
-          </div>
+      <div className="flex-1 flex flex-col min-w-0">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
+          <h2 className="text-white font-semibold">App settings</h2>
+          <button onClick={onClose} className="btn-icon">
+            ✕
+          </button>
+        </div>
 
-          <div className="flex-1 overflow-auto p-5 space-y-4">
-            {msg && <div className="text-xs text-accent-hover bg-accent/10 border border-accent/20 rounded-lg px-3 py-2">{msg}</div>}
+        <div className="flex-1 overflow-auto p-5 space-y-4">
 
             {section === 'general' && (
               <>
@@ -191,6 +196,20 @@ export default function AppSettingsModal({
                     ))}
                   </div>
                 </div>
+                <label className="flex items-start gap-3 p-3 rounded-xl border border-border cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={backgroundNotify}
+                    onChange={(e) => setBackgroundNotify(e.target.checked)}
+                    className="mt-1"
+                  />
+                  <span>
+                    <span className="text-white text-sm block">Background notifications</span>
+                    <span className="text-muted text-xs leading-relaxed">
+                      Keep this app logged in when the window is closed so WebCell can show alerts and badge counts.
+                    </span>
+                  </span>
+                </label>
                 <div className="flex flex-wrap gap-2 pt-2">
                   <button type="button" onClick={() => void saveGeneral()} disabled={saving} className="btn-primary text-xs py-2">
                     {saving ? 'Saving…' : 'Save general'}
@@ -347,9 +366,8 @@ export default function AppSettingsModal({
                 </div>
               </>
             )}
-          </div>
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }

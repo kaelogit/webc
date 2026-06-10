@@ -18,9 +18,11 @@ import { useAppStore } from './store/appStore'
 import { useSpaceStore } from './store/spaceStore'
 import { useAuthStore } from './store/authStore'
 import { useSubscriptionStore } from './store/subscriptionStore'
-import AdminReportsPage from './pages/Admin/AdminReports'
+import AdminDashboardPage from './pages/Admin/AdminDashboard'
 import { getClientAdminEmails, isAdminEmail } from '@shared/admin'
 import { useThemeStore } from './store/themeStore'
+import { useNotificationBadgeStore } from './store/notificationBadgeStore'
+import AppShell from './components/AppShell'
 
 function AdminRoute({ children }: { children: React.ReactNode }) {
   const { user } = useAuthStore()
@@ -37,56 +39,63 @@ function MainShell() {
   const fetchSpaces = useSpaceStore((s) => s.fetchSpaces)
   const syncWithCloud = useAppStore((s) => s.syncWithCloud)
   const { user } = useAuthStore()
-  const { fetchSubscription, trialDaysRemaining, isPremium, isPaidPremium } = useSubscriptionStore()
+  const { trialDaysRemaining, isPremium, isPaidPremium } = useSubscriptionStore()
 
   useEffect(() => {
+    if (user) return
     fetchApps()
     fetchSpaces()
-  }, [fetchApps, fetchSpaces])
+  }, [user, fetchApps, fetchSpaces])
+
+  useEffect(() => {
+    const stopBadges = useNotificationBadgeStore.getState().init()
+    return stopBadges
+  }, [])
 
   useEffect(() => {
     if (!user) return
-    void (async () => {
-      await fetchSubscription()
-      const prefs = await window.webcell.preferences.get()
-      if (prefs.autoSync) await syncWithCloud()
-    })()
-  }, [user, fetchSubscription, syncWithCloud])
+    void window.webcell.preferences.get().then((prefs) => {
+      if (prefs.autoSync) void syncWithCloud()
+    })
+  }, [user, syncWithCloud])
 
   return (
-    <div className="flex h-screen overflow-hidden">
-      <Sidebar
-        activePath={location.pathname}
-        onNavigate={navigate}
-        trialDays={trialDaysRemaining}
-        isPremium={isPremium}
-        isPaidPremium={isPaidPremium}
-      />
-      <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <Routes>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/catalog" element={<CatalogPage />} />
-          <Route path="/spaces" element={<SpacesPage />} />
-          <Route path="/space/:id" element={<SpaceView />} />
-          <Route path="/security" element={<SecurityPage />} />
-          <Route path="/proxies" element={<Navigate to="/proxy-store?tab=mine" replace />} />
-          <Route path="/proxy-store" element={<ProxyStorePage />} />
-          <Route path="/sms-store" element={<SmsStorePage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/upgrade" element={<UpgradePage />} />
-          <Route
-            path="/admin/reports"
-            element={
-              <AdminRoute>
-                <AdminReportsPage />
-              </AdminRoute>
-            }
-          />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </main>
-    </div>
+    <AppShell>
+      <div className="flex h-screen overflow-hidden">
+        <Sidebar
+          activePath={location.pathname}
+          onNavigate={navigate}
+          trialDays={trialDaysRemaining}
+          isPremium={isPremium}
+          isPaidPremium={isPaidPremium}
+        />
+        <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/catalog" element={<CatalogPage />} />
+            <Route path="/spaces" element={<SpacesPage />} />
+            <Route path="/space/:id" element={<SpaceView />} />
+            <Route path="/security" element={<SecurityPage />} />
+            <Route path="/proxies" element={<Navigate to="/proxy-store?tab=mine" replace />} />
+            <Route path="/proxy-store" element={<ProxyStorePage />} />
+            <Route path="/sms-store" element={<SmsStorePage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/upgrade" element={<UpgradePage />} />
+            <Route
+              path="/admin"
+              element={
+                <AdminRoute>
+                  <AdminDashboardPage />
+                </AdminRoute>
+              }
+            />
+            <Route path="/admin/reports" element={<Navigate to="/admin" replace />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </main>
+      </div>
+    </AppShell>
   )
 }
 

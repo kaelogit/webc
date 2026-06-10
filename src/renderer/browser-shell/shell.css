@@ -17,6 +17,18 @@
   --radius: 10px;
 }
 
+html[data-theme-mode='dark'] {
+  color-scheme: dark;
+  --bg: #0c0c0e;
+  --panel: #161618;
+  --panel-2: #1e1e22;
+  --border: #2a2a30;
+  --text: #f4f4f5;
+  --muted: #a1a1aa;
+  --accent: #818cf8;
+  --accent-soft: rgba(99, 102, 241, 0.15);
+}
+
 * {
   box-sizing: border-box;
 }
@@ -125,6 +137,15 @@ body,
   color: var(--text);
   padding: 0 36px 0 12px;
   font-size: 13px;
+  cursor: text;
+}
+
+.url-bar::placeholder {
+  color: var(--muted);
+}
+
+.url-bar:hover {
+  border-color: #c8c8ce;
 }
 
 .url-bar:focus {
@@ -133,35 +154,65 @@ body,
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-.url-display {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  padding: 0 36px 0 12px;
-  border-radius: var(--radius);
-  background: var(--bg);
-  border: 1px solid transparent;
-  color: var(--text);
-  cursor: text;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.url-bar.hidden {
-  display: none;
-}
-
-.url-display.hidden {
-  display: none;
-}
-
 .url-copy-btn {
   position: absolute;
   right: 6px;
   top: 50%;
   transform: translateY(-50%);
+}
+
+/* ── Find in page ── */
+.find-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.find-bar.hidden {
+  display: none;
+}
+
+.find-input {
+  flex: 1;
+  min-width: 120px;
+  max-width: 280px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.find-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.find-status {
+  font-size: 11px;
+  color: var(--muted);
+  min-width: 72px;
+}
+
+.find-btn {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.find-btn:hover {
+  background: var(--panel-2);
 }
 
 /* ── Top tabs (classic / wide) ── */
@@ -302,7 +353,7 @@ body,
 .tab-favicon {
   width: 16px;
   height: 16px;
-  border-radius: 4px;
+  border-radius: 5px;
   object-fit: cover;
   flex-shrink: 0;
   background: var(--panel-2);
@@ -334,8 +385,17 @@ body,
 }
 
 .tab-close:hover {
-  background: #e5e5ea;
+  background: var(--panel-2);
   color: var(--text);
+}
+
+.tab.dragging {
+  opacity: 0.45;
+}
+
+.tab.tab-drop-target {
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
 }
 
 .tab-add {
@@ -362,7 +422,7 @@ body,
   flex: 1;
   min-height: 0;
   position: relative;
-  background: #fff;
+  background: var(--bg);
 }
 
 webview {
@@ -397,4 +457,148 @@ webview.hidden {
 @keyframes loadpulse {
   from { opacity: 0.5; width: 30%; }
   to { opacity: 1; width: 85%; }
+}
+
+/* ── Fold layout (vertical preset) ── */
+.shell.fold-layout {
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.fold-column {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.shell.fold-layout .toolbar-fold {
+  height: 42px;
+  padding: 0 8px;
+  gap: 2px;
+}
+
+.shell.fold-layout .icon-btn {
+  width: 32px;
+  height: 32px;
+}
+
+.shell.fold-layout .url-bar-fold {
+  height: 32px;
+  font-size: 12px;
+  border-radius: 16px;
+  padding: 0 14px;
+}
+
+.tabs-bottom {
+  display: flex;
+  align-items: stretch;
+  height: 58px;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+  padding: 0 4px;
+  gap: 4px;
+}
+
+.tabs-bottom .tabs-scroll {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  min-width: 0;
+  scrollbar-width: none;
+}
+
+.tabs-bottom .tabs-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.tabs-bottom .tabs-list {
+  flex-direction: row;
+  align-items: center;
+  padding: 6px 2px;
+  gap: 6px;
+  min-width: min-content;
+}
+
+.tab-add-fold {
+  width: 40px;
+  height: 40px;
+  margin: auto 4px auto 0;
+  border-radius: 12px;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.tab.tab-fold {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 72px;
+  min-width: 72px;
+  max-width: 72px;
+  height: 46px;
+  padding: 4px 6px;
+  border-radius: 12px;
+  position: relative;
+}
+
+.tab.tab-fold .tab-favicon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+
+.tab.tab-fold .tab-favicon-empty {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--panel-2);
+}
+
+.tab.tab-fold .tab-title-fold {
+  font-size: 9px;
+  font-weight: 500;
+  max-width: 64px;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tab.tab-fold .tab-close {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 16px;
+  height: 16px;
+  font-size: 11px;
+  opacity: 0;
+  background: var(--panel-2);
+}
+
+.tab.tab-fold:hover .tab-close,
+.tab.tab-fold.active .tab-close {
+  opacity: 1;
+}
+
+.tab.tab-fold.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text);
+  box-shadow: none;
+}
+
+.tab.tab-fold.active .tab-favicon {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.tab.tab-fold.tab-drop-target {
+  outline-offset: 2px;
 }

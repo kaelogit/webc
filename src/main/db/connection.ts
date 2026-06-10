@@ -104,10 +104,13 @@ function migrateAppSettingsColumns(db: Database.Database): void {
   const cols = db.prepare('PRAGMA table_info(apps)').all() as { name: string }[]
   const names = new Set(cols.map((c) => c.name))
   if (!names.has('startup_mode')) {
-    db.exec(`ALTER TABLE apps ADD COLUMN startup_mode TEXT NOT NULL DEFAULT 'home'`)
+    db.exec(`ALTER TABLE apps ADD COLUMN startup_mode TEXT NOT NULL DEFAULT 'restore'`)
   }
   if (!names.has('external_link_policy')) {
     db.exec(`ALTER TABLE apps ADD COLUMN external_link_policy TEXT NOT NULL DEFAULT 'new_tab'`)
+  }
+  if (!names.has('background_notify')) {
+    db.exec(`ALTER TABLE apps ADD COLUMN background_notify INTEGER NOT NULL DEFAULT 1`)
   }
 }
 

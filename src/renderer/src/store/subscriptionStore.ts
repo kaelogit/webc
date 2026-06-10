@@ -45,6 +45,7 @@ interface SubscriptionState {
   fetchSubscription: () => Promise<void>
   startPremiumTrial: () => Promise<{ error?: string }>
   syncPremiumToMain: () => Promise<void>
+  reset: () => void
 }
 
 export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
@@ -70,6 +71,14 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
     }
 
     set({ loading: true })
+
+    const session = useAuthStore.getState().session
+    if (session) {
+      await supabase.functions.invoke('expire-subscriptions', {
+        headers: { Authorization: `Bearer ${session.access_token}` }
+      })
+    }
+
     const { data, error } = await supabase
       .from('subscriptions')
       .select('*')
@@ -104,5 +113,17 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
 
   syncPremiumToMain: async () => {
     await window.webcell.license.setPremium(get().isPremium)
+  },
+
+  reset: () => {
+    set({
+      subscription: null,
+      isPremium: false,
+      isPaidPremium: false,
+      trialDaysRemaining: null,
+      canStartTrial: false,
+      loading: false
+    })
+    void window.webcell.license.setPremium(false)
   }
 }))

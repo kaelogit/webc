@@ -315,7 +315,195 @@ html[data-theme-mode='light'] ::-webkit-scrollbar-thumb {
   }
 
   .app-card {
-    @apply bg-surface-card border border-border rounded-2xl p-4 hover:border-border-strong hover:bg-surface-hover/30 transition-all shadow-card;
+    @apply relative flex flex-row items-start gap-3 text-left bg-surface-card border border-border rounded-2xl px-3.5 py-3 pr-10 transition-all shadow-card;
+    overflow: visible;
+    overflow-anchor: none;
+  }
+
+  .dashboard-scroll {
+    overflow-anchor: none;
+  }
+
+  .app-card-body {
+    @apply flex-1 min-w-0 flex flex-col;
+  }
+
+  .app-card:hover {
+    @apply border-border-strong bg-surface-hover/20;
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+  }
+
+  html[data-theme-mode='light'] .app-card:hover {
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+  }
+
+  .app-card-menu {
+    @apply absolute top-2.5 right-2.5 z-10;
+  }
+
+  .app-card-menu-backdrop {
+    background: transparent;
+  }
+
+  .app-card-menu-panel {
+    @apply rounded-lg border border-border bg-surface-raised shadow-2xl;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  }
+
+  html[data-theme-mode='light'] .app-card-menu-panel {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  }
+
+  .app-card-menu-section {
+    @apply border-t border-border mt-0.5 pt-0.5;
+  }
+
+  .app-card-menu-item {
+    @apply w-full text-left px-2.5 py-1.5 text-[11px] font-medium text-white transition rounded-md mx-1;
+    width: calc(100% - 0.5rem);
+  }
+
+  .app-card-menu-item:hover {
+    @apply bg-surface-hover;
+  }
+
+  html[data-theme-mode='light'] .app-card-menu-item {
+    color: rgb(var(--text));
+  }
+
+  .app-card-menu-item-danger {
+    @apply text-red-400;
+  }
+
+  .app-card-menu-item-danger:hover {
+    @apply bg-red-500/10;
+  }
+
+  .app-card-icon-slot {
+    @apply relative shrink-0 mt-0.5;
+  }
+
+  .app-card-icon-wrap {
+    @apply relative w-14 h-14 rounded-[22%] bg-surface-hover ring-1 ring-border overflow-hidden transition-transform block;
+  }
+
+  .app-card:hover .app-card-icon-wrap {
+    transform: scale(1.04);
+  }
+
+  .app-card-lock {
+    @apply absolute -bottom-0.5 -right-0.5 w-5 h-5 bg-surface-card rounded-full flex items-center justify-center text-[10px] ring-1 ring-border;
+  }
+
+  .app-card-badge {
+    @apply absolute -top-1 -right-1 min-w-[22px] h-[22px] px-1.5 bg-red-600 text-white rounded-full flex items-center justify-center text-[11px] font-bold leading-none pointer-events-none;
+    box-shadow: 0 0 0 2px rgb(var(--surface-card)), 0 2px 8px rgba(220, 38, 38, 0.55);
+    z-index: 2;
+  }
+
+  .app-card-badge-empty {
+    @apply opacity-0 scale-75;
+    box-shadow: none;
+  }
+
+  html[data-theme-mode='light'] .app-card-badge {
+    box-shadow: 0 0 0 2px rgb(var(--surface-card)), 0 2px 6px rgba(220, 38, 38, 0.4);
+  }
+
+  html[data-theme-mode='light'] .app-card-badge-empty {
+    box-shadow: none;
+  }
+
+  .app-card-title-row {
+    @apply flex items-center gap-1.5 min-w-0 pr-1 min-h-[22px];
+  }
+
+  .app-card-title {
+    @apply flex-1 min-w-0 text-sm font-semibold text-white truncate hover:text-accent-hover transition text-left;
+  }
+
+  html[data-theme-mode='light'] .app-card-title {
+    color: rgb(var(--text));
+  }
+
+  .app-card-notify-pill {
+    @apply shrink-0 min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white text-[10px] font-bold leading-none flex items-center justify-center;
+    box-shadow: 0 1px 4px rgba(220, 38, 38, 0.45);
+  }
+
+  .app-card-notify-pill-empty {
+    @apply opacity-0;
+    box-shadow: none;
+  }
+
+  .app-card-meta {
+    @apply mt-0.5 text-[11px] truncate max-w-full;
+    color: rgb(var(--text-muted));
+  }
+
+  html[data-theme-mode='light'] .app-card-meta {
+    color: rgb(var(--text-muted-2));
+  }
+
+  .app-card-space {
+    @apply mt-1.5 self-start text-[10px] px-2 py-0.5 rounded-full bg-surface-hover text-muted border border-border hover:text-white hover:border-border-strong transition truncate max-w-full;
+  }
+
+  .app-card-msg {
+    @apply mt-2 text-[10px] text-accent-hover leading-snug px-1;
+  }
+
+  .app-card-actions {
+    @apply flex gap-2 w-full mt-2.5;
+  }
+
+  .app-card-btn-open {
+    @apply flex-1 min-w-0 py-2 rounded-xl text-xs font-semibold transition;
+  }
+
+  html[data-theme-mode='dark'] .app-card-btn-open {
+    @apply bg-white text-gray-900 hover:bg-gray-100;
+  }
+
+  html[data-theme-mode='light'] .app-card-btn-open {
+    @apply bg-gray-900 text-white hover:bg-gray-800;
+  }
+
+  .app-card-btn-update {
+    @apply shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-accent text-white hover:bg-accent-hover transition disabled:opacity-50;
+  }
+
+  .app-card-menu-btn {
+    @apply w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-white hover:bg-surface-hover transition opacity-70 group-hover:opacity-100 focus:opacity-100;
+  }
+
+  .app-card-menu-btn[data-open='true'] {
+    @apply opacity-100 bg-surface-hover text-white;
+  }
+
+  .installed-section-title {
+    @apply text-lg font-bold text-white tracking-tight;
+  }
+
+  html[data-theme-mode='light'] .installed-section-title {
+    color: rgb(var(--text));
+  }
+
+  .installed-count {
+    @apply inline-flex items-center justify-center min-w-[1.5rem] h-6 px-2 rounded-full text-xs font-semibold bg-white/10 text-white;
+  }
+
+  html[data-theme-mode='light'] .installed-count {
+    @apply bg-gray-900 text-white;
+  }
+
+  .recent-app-chip {
+    @apply flex flex-col items-center gap-2 px-3 py-2.5 rounded-xl border border-border bg-surface-card hover:bg-surface-hover hover:border-border-strong transition text-muted hover:text-white;
+  }
+
+  .alert-info {
+    @apply bg-accent/10 border border-accent/30 text-accent-hover rounded-xl p-3 text-sm;
   }
 
   .catalog-card {

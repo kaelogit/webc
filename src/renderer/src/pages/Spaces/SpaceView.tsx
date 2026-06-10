@@ -52,7 +52,7 @@ export default function SpaceView() {
   }
 
   return (
-    <div className="flex-1 bg-surface overflow-auto">
+    <div className="flex-1 bg-surface overflow-auto dashboard-scroll">
       <div className="page-header flex items-center gap-4">
         <div
           className="w-10 h-10 rounded-xl flex items-center justify-center text-lg"
@@ -73,7 +73,7 @@ export default function SpaceView() {
             <p className="text-muted-2 text-xs mt-1">Assign apps from All Apps using the space dropdown.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {spaceApps.map((app) => (
               <AppCard
                 key={app.id}
@@ -83,7 +83,6 @@ export default function SpaceView() {
                 onViewDetails={setDetailsApp}
                 onEdit={setEditAppRecord}
                 onChangeDisplay={setChangeDisplayApp}
-                showSpacePicker
               />
             ))}
           </div>

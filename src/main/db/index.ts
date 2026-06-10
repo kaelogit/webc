@@ -1,7 +1,7 @@
 import type Database from 'better-sqlite3'
 import { generateFingerprintProfile, serializeFingerprint } from '../fingerprintManager'
 import type { WindowPreset } from '../../shared/windowPresets'
-import { defaultWindowConfig, normalizeWindowPreset } from '../../shared/windowPresets'
+import { defaultWindowConfig, normalizeWindowPreset, FOLD_INNER_WIDTH, FOLD_INNER_HEIGHT } from '../../shared/windowPresets'
 import { getCatalogApp, resolveCatalogUrl } from '../../shared/catalog'
 import { openDatabase } from './connection'
 import type { AppRecord, ProxyMode, PurchasedProxyRecord, SpaceRecord } from './types'
@@ -39,7 +39,8 @@ function normalizeApp(raw: Partial<AppRecord> & Pick<AppRecord, 'id' | 'name' | 
     external_link_policy: normalizeExternalLinkPolicy(raw.external_link_policy as string | undefined),
     instance_number: raw.instance_number ?? 1,
     last_opened: raw.last_opened ?? null,
-    created_at: raw.created_at ?? new Date().toISOString()
+    created_at: raw.created_at ?? new Date().toISOString(),
+    background_notify: raw.background_notify ?? true
   }
 }
 
@@ -69,7 +70,8 @@ function rowToApp(row: Record<string, unknown>): AppRecord {
     external_link_policy: row.external_link_policy as AppRecord['external_link_policy'],
     instance_number: row.instance_number as number,
     last_opened: row.last_opened as string | null,
-    created_at: row.created_at as string
+    created_at: row.created_at as string,
+    background_notify: row.background_notify == null ? true : Boolean(row.background_notify)
   })
 }
 
@@ -107,13 +109,15 @@ const APP_COLUMNS = `
   id, name, url, icon_url, catalog_id, catalog_revision, space_id, user_id,
   proxy_mode, proxy_server, proxy_port, proxy_username, proxy_password, proxy_purchase_id,
   lock_pin_hash, fingerprint_profile, window_preset, window_width, window_height,
-  layout_configured, startup_mode, external_link_policy, instance_number, last_opened, created_at
+  layout_configured, startup_mode, external_link_policy, instance_number, last_opened, created_at,
+  background_notify
 `
 
 function appToParams(appRecord: AppRecord): Record<string, unknown> {
   return {
     ...appRecord,
-    layout_configured: appRecord.layout_configured ? 1 : 0
+    layout_configured: appRecord.layout_configured ? 1 : 0,
+    background_notify: appRecord.background_notify ? 1 : 0
   }
 }
 
@@ -143,6 +147,12 @@ export function migrateCatalogRevisions(): void {
     if (!catalog) continue
     const preset = normalizeWindowPreset(appRecord.window_preset)
     const expectedUrl = resolveCatalogUrl(catalog, preset)
+
+    if (appRecord.icon_url?.startsWith('webcell-icon://')) {
+      db.prepare('UPDATE apps SET icon_url = ? WHERE id = ?').run(catalog.icon, appRecord.id)
+      appRecord.icon_url = catalog.icon
+    }
+
     if (appRecord.url === expectedUrl && appRecord.icon_url === catalog.icon) {
       if ((appRecord.catalog_revision ?? 0) !== catalog.revision) {
         db.prepare('UPDATE apps SET catalog_revision = ? WHERE id = ?').run(catalog.revision, appRecord.id)
@@ -214,7 +224,8 @@ export function insertApp(appRecord: {
       @id, @name, @url, @icon_url, @catalog_id, @catalog_revision, @space_id, @user_id,
       @proxy_mode, @proxy_server, @proxy_port, @proxy_username, @proxy_password, @proxy_purchase_id,
       @lock_pin_hash, @fingerprint_profile, @window_preset, @window_width, @window_height,
-      @layout_configured, @startup_mode, @external_link_policy, @instance_number, @last_opened, @created_at
+      @layout_configured, @startup_mode, @external_link_policy, @instance_number, @last_opened, @created_at,
+      @background_notify
     )`
   ).run(appToParams(record))
 }
@@ -265,6 +276,7 @@ export function updateAppSettings(
     startup_mode?: AppStartupMode
     external_link_policy?: ExternalLinkPolicy
     url?: string
+    background_notify?: boolean
   }
 ): AppRecord | undefined {
   if (updates.startup_mode != null) {
@@ -275,6 +287,9 @@ export function updateAppSettings(
   }
   if (updates.url != null) {
     db.prepare('UPDATE apps SET url = ? WHERE id = ?').run(updates.url, id)
+  }
+  if (updates.background_notify != null) {
+    db.prepare('UPDATE apps SET background_notify = ? WHERE id = ?').run(updates.background_notify ? 1 : 0, id)
   }
   return getApp(id)
 }
@@ -297,10 +312,40 @@ export function updateSpace(id: string, updates: Partial<Pick<SpaceRecord, 'name
   if (updates.color != null) db.prepare('UPDATE spaces SET color = ? WHERE id = ?').run(updates.color, id)
 }
 
+export function migrateAppDefaults(): void {
+  const version = db.pragma('user_version', { simple: true }) as number
+  if (version >= 3) return
+
+  db.prepare("UPDATE apps SET startup_mode = 'restore' WHERE startup_mode = 'home'").run()
+  db.pragma('user_version = 3')
+}
+
+export function migrateVerticalFoldDimensions(): void {
+  const version = db.pragma('user_version', { simple: true }) as number
+  if (version >= 4) return
+
+  db.prepare(
+    `UPDATE apps SET window_width = ?, window_height = ?
+     WHERE window_preset = 'vertical' AND window_width <= 500`
+  ).run(FOLD_INNER_WIDTH, FOLD_INNER_HEIGHT)
+  db.pragma('user_version = 4')
+}
+
 export function migrateFingerprints(): void {
-  const apps = db.prepare('SELECT id FROM apps WHERE fingerprint_profile IS NULL').all() as { id: string }[]
+  const version = db.pragma('user_version', { simple: true }) as number
   const stmt = db.prepare('UPDATE apps SET fingerprint_profile = ? WHERE id = ?')
-  for (const { id } of apps) {
+
+  if (version < 2) {
+    const apps = db.prepare('SELECT id FROM apps').all() as { id: string }[]
+    for (const { id } of apps) {
+      stmt.run(serializeFingerprint(generateFingerprintProfile(id)), id)
+    }
+    db.pragma('user_version = 2')
+    return
+  }
+
+  const missing = db.prepare('SELECT id FROM apps WHERE fingerprint_profile IS NULL').all() as { id: string }[]
+  for (const { id } of missing) {
     stmt.run(serializeFingerprint(generateFingerprintProfile(id)), id)
   }
 }
@@ -332,7 +377,8 @@ export function replaceAll(
         @id, @name, @url, @icon_url, @catalog_id, @catalog_revision, @space_id, @user_id,
         @proxy_mode, @proxy_server, @proxy_port, @proxy_username, @proxy_password, @proxy_purchase_id,
         @lock_pin_hash, @fingerprint_profile, @window_preset, @window_width, @window_height,
-        @layout_configured, @startup_mode, @external_link_policy, @instance_number, @last_opened, @created_at
+        @layout_configured, @startup_mode, @external_link_policy, @instance_number, @last_opened, @created_at,
+        @background_notify
       )`
     )
     for (const a of apps) insertApp.run(appToParams(normalizeApp(a)))

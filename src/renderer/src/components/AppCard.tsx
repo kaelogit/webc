@@ -1,9 +1,12 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import type { AppRecord } from '../env'
 import { useAppStore } from '../store/appStore'
 import { useSpaceStore } from '../store/spaceStore'
+import { useAppBadgeCount } from '../store/notificationBadgeStore'
 import { getWindowPresetLabel } from '@shared/windowPresets'
 import { appHasCatalogUpdate } from '@shared/catalogUpdates'
+import { toast } from '../store/toastStore'
+import { UI_COPY } from '@shared/uiCopy'
 import AppContextMenu, { type AppMenuAction } from './AppContextMenu'
 import AssignSpaceModal from './AssignSpaceModal'
 import UninstallAppModal from './UninstallAppModal'
@@ -16,10 +19,9 @@ interface AppCardProps {
   onViewDetails: (app: AppRecord) => void
   onEdit: (app: AppRecord) => void
   onChangeDisplay: (app: AppRecord) => void
-  showSpacePicker?: boolean
 }
 
-export default function AppCard({
+function AppCard({
   app,
   onOpenSettings,
   onConfigureLock,
@@ -27,11 +29,14 @@ export default function AppCard({
   onEdit,
   onChangeDisplay
 }: AppCardProps) {
-  const { requestOpen, updateFromCatalog, cloneApp, reinstallApp, createDesktopShortcut } =
-    useAppStore()
-  const { spaces } = useSpaceStore()
+  const requestOpen = useAppStore((s) => s.requestOpen)
+  const updateFromCatalog = useAppStore((s) => s.updateFromCatalog)
+  const cloneApp = useAppStore((s) => s.cloneApp)
+  const reinstallApp = useAppStore((s) => s.reinstallApp)
+  const createDesktopShortcut = useAppStore((s) => s.createDesktopShortcut)
+  const badgeCount = useAppBadgeCount(app.id)
+  const spaces = useSpaceStore((s) => s.spaces)
   const [updating, setUpdating] = useState(false)
-  const [msg, setMsg] = useState('')
   const [showAssignSpace, setShowAssignSpace] = useState(false)
   const [showUninstall, setShowUninstall] = useState(false)
 
@@ -39,26 +44,28 @@ export default function AppCard({
   const screenLabel = getWindowPresetLabel(app.window_preset)
   const isLocked = Boolean(app.lock_pin_hash)
   const hasUpdate = appHasCatalogUpdate(app)
+  const badgeLabel = badgeCount > 99 ? '99+' : String(badgeCount)
 
   const handleOpen = () => requestOpen(app.id)
+
+  const keepScrollOnClick = (e: React.MouseEvent) => {
+    e.preventDefault()
+  }
 
   const handleUpdate = async (e: React.MouseEvent) => {
     e.stopPropagation()
     setUpdating(true)
-    setMsg('')
     try {
       await updateFromCatalog(app.id)
-      setMsg('Updated — latest version applied')
-      setTimeout(() => setMsg(''), 3000)
+      toast.success('Updated — reload the app window')
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Update failed')
+      toast.error(err instanceof Error ? err.message : 'Update failed')
     } finally {
       setUpdating(false)
     }
   }
 
   const handleMenu = async (action: AppMenuAction) => {
-    setMsg('')
     try {
       switch (action) {
         case 'assign-space':
@@ -66,7 +73,7 @@ export default function AppCard({
           break
         case 'clone':
           await cloneApp(app.id)
-          setMsg('App cloned')
+          toast.success('New instance added')
           break
         case 'details':
           onViewDetails(app)
@@ -85,11 +92,11 @@ export default function AppCard({
           break
         case 'reinstall':
           await reinstallApp(app.id)
-          setMsg('Reinstalled')
+          toast.success(UI_COPY.resetSuccess)
           break
         case 'shortcut': {
           await createDesktopShortcut(app.id)
-          setMsg('Shortcut created on desktop')
+          toast.success(UI_COPY.shortcutSuccess)
           break
         }
         case 'uninstall':
@@ -97,58 +104,109 @@ export default function AppCard({
           break
       }
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Action failed')
+      toast.error(err instanceof Error ? err.message : 'Action failed')
     }
   }
 
   return (
     <>
-      <div className="app-card group">
-        <div className="flex items-start gap-3">
-          <div className="relative w-12 h-12 rounded-xl bg-surface-hover ring-1 ring-border flex items-center justify-center shrink-0 overflow-hidden">
-            <AppIcon appId={app.id} name={app.name} iconUrl={app.icon_url} />
+      <article className="app-card group">
+        <div className="app-card-menu">
+          <AppContextMenu app={app} onAction={handleMenu} />
+        </div>
+
+        <div className="app-card-icon-slot">
+          <button
+            type="button"
+            onMouseDown={keepScrollOnClick}
+            onClick={handleOpen}
+            className="app-card-icon-wrap"
+            title={`Open ${app.name}`}
+          >
+            <AppIcon
+              appId={app.id}
+              name={app.name}
+              iconUrl={app.icon_url}
+              className="w-full h-full object-cover rounded-[22%]"
+            />
             {isLocked && (
-              <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-surface-card rounded-full flex items-center justify-center text-[9px] ring-1 ring-border">
+              <span className="app-card-lock" title="PIN locked">
                 🔒
               </span>
             )}
+          </button>
+          <span
+            className={`app-card-badge${badgeCount > 0 ? '' : ' app-card-badge-empty'}`}
+            title={badgeCount > 0 ? `${badgeCount} unread notification${badgeCount === 1 ? '' : 's'}` : undefined}
+            aria-hidden={badgeCount === 0}
+            aria-label={badgeCount > 0 ? `${badgeCount} unread` : undefined}
+          >
+            {badgeLabel}
+          </span>
+        </div>
+
+        <div className="app-card-body">
+          <div className="app-card-title-row">
+            <button
+              type="button"
+              onMouseDown={keepScrollOnClick}
+              onClick={handleOpen}
+              className="app-card-title"
+              title={app.name}
+            >
+              {app.name}
+            </button>
+            <span
+              className={`app-card-notify-pill${badgeCount > 0 ? '' : ' app-card-notify-pill-empty'}`}
+              title={badgeCount > 0 ? `${badgeCount} unread` : undefined}
+              aria-hidden={badgeCount === 0}
+            >
+              {badgeLabel}
+            </span>
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <h3 className="text-white font-semibold truncate">{app.name}</h3>
-                <p className="text-[11px] text-muted mt-0.5">{screenLabel}</p>
-              </div>
-              <AppContextMenu app={app} onAction={handleMenu} />
-            </div>
-            {assignedSpace && (
+
+          <p className="app-card-meta">
+            {screenLabel}
+            {isLocked ? ' · Locked' : ''}
+          </p>
+
+          {assignedSpace && (
+            <button
+              type="button"
+              onClick={() => setShowAssignSpace(true)}
+              className="app-card-space"
+            >
+              {assignedSpace.icon} {assignedSpace.name}
+            </button>
+          )}
+
+          <div className="app-card-actions">
+            <button
+              type="button"
+              onMouseDown={keepScrollOnClick}
+              onClick={handleOpen}
+              className="app-card-btn-open"
+            >
+              {isLocked ? 'Unlock & Open' : 'Open'}
+            </button>
+            {hasUpdate && (
               <button
                 type="button"
-                onClick={() => setShowAssignSpace(true)}
-                className="mt-2 text-[10px] px-2 py-0.5 rounded-md bg-surface-hover text-muted border border-border hover:text-white transition"
+                onClick={handleUpdate}
+                disabled={updating}
+                className="app-card-btn-update"
               >
-                {assignedSpace.icon} {assignedSpace.name}
+                {updating ? '…' : 'Update'}
               </button>
             )}
           </div>
         </div>
-
-        {msg && <p className="text-[11px] text-accent-hover mt-2">{msg}</p>}
-
-        <div className="flex gap-2 mt-3">
-          <button onClick={handleOpen} className="flex-1 btn-primary py-2 text-xs">
-            {isLocked ? 'Unlock & Open' : 'Open'}
-          </button>
-          {hasUpdate && (
-            <button onClick={handleUpdate} disabled={updating} className="btn-secondary py-2 text-xs px-3 shrink-0">
-              {updating ? '…' : 'Update'}
-            </button>
-          )}
-        </div>
-      </div>
+      </article>
 
       {showAssignSpace && <AssignSpaceModal app={app} onClose={() => setShowAssignSpace(false)} />}
       {showUninstall && <UninstallAppModal app={app} onClose={() => setShowUninstall(false)} />}
     </>
   )
 }
+
+export default memo(AppCard)

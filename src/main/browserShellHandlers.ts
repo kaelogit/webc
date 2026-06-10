@@ -1,5 +1,6 @@
-import { BrowserWindow, Menu, clipboard, ipcMain, shell } from 'electron'
-import { join } from 'path'
+import { BrowserWindow, Menu, clipboard, dialog, ipcMain, net, session, shell } from 'electron'
+import { writeFile } from 'fs/promises'
+import { basename, join } from 'path'
 import { pathToFileURL } from 'url'
 import { getApp, updateAppMeta } from './db'
 import { resolveFingerprint, getPartitionName } from './sessionManager'
@@ -24,7 +25,7 @@ export function registerBrowserShellHandlers(): void {
       return
     }
 
-    const webviewPreloadPath = pathToFileURL(join(__dirname, '../preload/fingerprint.js')).href
+    const webviewPreloadPath = pathToFileURL(join(__dirname, '../preload/webviewGuest.js')).href
 
     event.returnValue = {
       appId: appRecord.id,
@@ -37,7 +38,8 @@ export function registerBrowserShellHandlers(): void {
       searchEngine: getPreferences().searchEngine,
       partition: getPartitionName(appRecord.id),
       webviewPreloadPath,
-      iconUrl: appRecord.icon_url
+      iconUrl: appRecord.icon_url,
+      theme: getPreferences().theme
     }
   })
 
@@ -98,6 +100,40 @@ export function registerBrowserShellHandlers(): void {
   ipcMain.handle('browser-shell:copy', (_event, text: string) => {
     clipboard.writeText(String(text ?? ''))
   })
+
+  ipcMain.handle(
+    'browser-shell:save-image-as',
+    async (event, payload: { url: string; partition: string }) => {
+      const imageUrl = payload?.url
+      const partition = payload?.partition
+      if (!imageUrl?.startsWith('http') || !partition) return false
+
+      const win = BrowserWindow.fromWebContents(event.sender)
+      const prefs = getPreferences()
+      let suggested = 'image.png'
+      try {
+        const name = basename(new URL(imageUrl).pathname)
+        if (name) suggested = name
+      } catch {
+        /* ignore */
+      }
+
+      const { canceled, filePath } = await dialog.showSaveDialog(win ?? undefined, {
+        defaultPath: join(prefs.downloadPath, suggested)
+      })
+      if (canceled || !filePath) return false
+
+      try {
+        const appSession = session.fromPartition(partition)
+        const response = await net.fetch(imageUrl, { session: appSession })
+        if (!response.ok) return false
+        await writeFile(filePath, Buffer.from(await response.arrayBuffer()))
+        return true
+      } catch {
+        return false
+      }
+    }
+  )
 
   ipcMain.handle('browser-shell:open-external', (_event, url: string) => {
     if (url?.startsWith('http')) void shell.openExternal(url)

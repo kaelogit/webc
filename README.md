@@ -1,4 +1,4 @@
-# WebCell v0.4.1
+# WebCell v0.4.2
 
 Install websites as isolated desktop apps — WebCatalog-style catalog, built-in browser shell, fingerprint profiles, Proxy Store, SMS Store, and per-app settings.
 

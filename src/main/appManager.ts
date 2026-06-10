@@ -9,6 +9,7 @@ import {
   deleteApp as removeAppFromDb,
   getApp,
   getAppCount,
+  getApps,
   getInstanceCount,
   insertApp,
   markLayoutConfigured,
@@ -28,7 +29,7 @@ import {
   resolveFingerprint,
   clearAppSessionCache
 } from './sessionManager'
-import { applyWindowsTaskbarIdentity, appUserModelId, cacheAppIcon, resolveCachedAppIcon } from './iconCache'
+import { applyWindowsTaskbarIdentity, appUserModelId, cacheAppIcon, clearAppIconCache, getCachedPngPath, resolveCachedAppIcon } from './iconCache'
 
 const openWindows = new Map<string, BrowserWindow>()
 const proxyCredentials = new Map<string, { username?: string; password?: string }>()
@@ -110,6 +111,7 @@ export async function installFromCatalog(input: {
   const record = getApp(appId)
   if (!record) throw new Error('Failed to create app')
   applyFingerprintForLayout(record, windowConfig.preset)
+  void import('./backgroundNotificationManager').then(({ startBackgroundAgent }) => startBackgroundAgent(record))
   return getApp(appId)!
 }
 
@@ -145,6 +147,7 @@ export async function applyCatalogUpdate(appId: string): Promise<AppRecord> {
 
   closeAppWindow(appId)
   await clearAppSessionCache(appId)
+  clearAppIconCache(appId)
 
   const url = resolveCatalogUrl(catalogApp, appRecord.window_preset)
   const updated = saveCatalogUpdate(appId, {
@@ -154,6 +157,7 @@ export async function applyCatalogUpdate(appId: string): Promise<AppRecord> {
   })
   if (!updated) throw new Error('APP_NOT_FOUND')
 
+  await cacheAppIcon(appId, catalogApp.icon, url)
   applyFingerprintForLayout(updated, appRecord.window_preset)
   return getApp(appId)!
 }
@@ -179,33 +183,44 @@ export async function cloneApp(appId: string): Promise<AppRecord> {
   const source = getApp(appId)
   if (!source) throw new Error('APP_NOT_FOUND')
 
+  const windowConfig: WindowConfig = {
+    preset: source.window_preset,
+    width: source.window_width,
+    height: source.window_height
+  }
+
+  // Fresh install of the same catalog app — no shared session, proxy, lock, or fingerprint.
+  if (source.catalog_id) {
+    return installFromCatalog({
+      catalogId: source.catalog_id,
+      userId: source.user_id,
+      spaceId: source.space_id,
+      window: windowConfig
+    })
+  }
+
   const newId = uuid()
-  const catalogId = source.catalog_id
-  const instanceNumber = catalogId ? getInstanceCount(catalogId) + 1 : 1
-  const baseName = catalogId ? (getCatalogApp(catalogId)?.name ?? source.name) : source.name
-  const displayName = instanceNumber > 1 ? `${baseName} (${instanceNumber})` : `${baseName} (copy)`
+  const baseName = source.name.replace(/ \(\d+\)$/, '')
+  const instanceNumber =
+    getApps().filter((a) => a.url === source.url && a.catalog_id == null).length + 1
+  const displayName = `${baseName} (${instanceNumber})`
 
   insertApp({
     id: newId,
     name: displayName,
     url: source.url,
-    catalogId: source.catalog_id,
     iconUrl: source.icon_url,
     userId: source.user_id,
     spaceId: source.space_id,
     instanceNumber,
-    windowPreset: source.window_preset,
-    windowWidth: source.window_width,
-    windowHeight: source.window_height,
-    catalogRevision: source.catalog_revision ?? undefined
+    windowPreset: windowConfig.preset,
+    windowWidth: windowConfig.width,
+    windowHeight: windowConfig.height,
+    layoutConfigured: true
   })
 
   const record = getApp(newId)!
-  if (source.fingerprint_profile) {
-    saveFingerprint(newId, source.fingerprint_profile)
-  } else {
-    applyFingerprintForLayout(record, source.window_preset)
-  }
+  applyFingerprintForLayout(record, windowConfig.preset)
   return getApp(newId)!
 }
 
@@ -260,6 +275,10 @@ export async function launchApp(appId: string): Promise<void> {
   const appRecord = getApp(appId)
   if (!appRecord) throw new Error('APP_NOT_FOUND')
 
+  const bg = await import('./backgroundNotificationManager')
+  bg.stopBackgroundAgent(appId)
+  bg.clearBadge(appId)
+
   const fingerprint = resolveFingerprint(appRecord)
   tailorFingerprintForPreset(fingerprint, appRecord.window_preset)
   fingerprint.screen = {
@@ -270,26 +289,28 @@ export async function launchApp(appId: string): Promise<void> {
 
   const [, iconPath] = await Promise.all([
     configureAppSession(appRecord, fingerprint),
-    cacheAppIcon(appId, appRecord.icon_url)
+    cacheAppIcon(appId, appRecord.icon_url, appRecord.url)
   ])
   registerProxyCredentials(appId, getProxyCredentials(appRecord))
 
   const vertical = isVerticalPreset(appRecord.window_preset)
   const wide = appRecord.window_preset === 'wide'
   let icon: Electron.NativeImage | undefined
-  if (iconPath) {
-    icon = nativeImage.createFromPath(iconPath)
+  const windowIconPath = getCachedPngPath(appId) ?? iconPath
+  if (windowIconPath) {
+    icon = nativeImage.createFromPath(windowIconPath)
+    if (icon.isEmpty()) icon = undefined
   }
 
   const win = new BrowserWindow({
     width: appRecord.window_width,
     height: appRecord.window_height,
-    minWidth: vertical ? 320 : wide ? 960 : 640,
-    minHeight: vertical ? 568 : 400,
-    maxWidth: vertical ? 480 : undefined,
+    minWidth: vertical ? 720 : wide ? 960 : 640,
+    minHeight: vertical ? 800 : 400,
+    maxWidth: vertical ? 1100 : undefined,
     title: appRecord.name,
     icon,
-    backgroundColor: vertical ? '#000000' : '#ffffff',
+    backgroundColor: vertical ? '#0a0a0a' : '#ffffff',
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
@@ -297,25 +318,26 @@ export async function launchApp(appId: string): Promise<void> {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
-      webviewTag: true
+      webviewTag: true,
+      additionalArguments: [`--webcell-app-id=${appId}`]
     }
   })
 
-  const applyIdentity = (path?: string) => {
-    applyWindowsTaskbarIdentity(win, appId, appRecord.name, path)
+  const applyIdentity = () => {
+    applyWindowsTaskbarIdentity(win, appId, appRecord.name)
   }
 
   win.once('ready-to-show', () => {
-    applyIdentity(iconPath)
+    applyIdentity()
     win.show()
   })
 
-  applyIdentity(iconPath)
+  applyIdentity()
 
-  if (!iconPath && appRecord.icon_url) {
-    void cacheAppIcon(appId, appRecord.icon_url).then((path) => {
-      if (!path || win.isDestroyed()) return
-      applyIdentity(path)
+  if (!resolveCachedAppIcon(appId)) {
+    void cacheAppIcon(appId, appRecord.icon_url, appRecord.url).then(() => {
+      if (win.isDestroyed()) return
+      applyIdentity()
     })
   }
 
@@ -329,11 +351,16 @@ export async function launchApp(appId: string): Promise<void> {
   win.on('closed', () => {
     openWindows.delete(appId)
     registerProxyCredentials(appId, null)
+    const record = getApp(appId)
+    if (record) void bg.startBackgroundAgent(record)
   })
 }
 
 export async function deleteApp(appId: string): Promise<void> {
   closeAppWindow(appId)
+  const bg = await import('./backgroundNotificationManager')
+  bg.stopBackgroundAgent(appId)
+  bg.clearBadge(appId)
   removeAppFromDb(appId)
   registerProxyCredentials(appId, null)
 }

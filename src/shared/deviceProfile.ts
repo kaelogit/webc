@@ -1,31 +1,40 @@
 import type { WindowPreset } from './windowPresets'
 import type { FingerprintProfile } from './fingerprint'
 
-const MOBILE_UA =
-  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Mobile/15E148 Safari/604.1'
+/** Samsung Galaxy Z Fold class — Android Chrome mobile UA */
+const FOLD_UA =
+  'Mozilla/5.0 (Linux; Android 15; SM-F966B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
 
-const DESKTOP_UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+export function buildDesktopUserAgent(chromeVersion = process.versions?.chrome ?? '131.0.0.0'): string {
+  const platform =
+    process.platform === 'darwin'
+      ? 'Macintosh; Intel Mac OS X 10_15_7'
+      : process.platform === 'win32'
+        ? 'Windows NT 10.0; Win64; x64'
+        : 'X11; Linux x86_64'
 
-/** Match browser fingerprint to display mode so sites serve the right layout. */
+  return `Mozilla/5.0 (${platform}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromeVersion} Safari/537.36`
+}
+
+/** Keep display-mode metadata in sync; desktop UA matches the embedded Chromium version. */
 export function tailorFingerprintForPreset(
   profile: FingerprintProfile,
   preset: WindowPreset | string
 ): FingerprintProfile {
   if (preset === 'vertical') {
-    profile.userAgent = MOBILE_UA
-    profile.platform = 'iPhone'
-    profile.deviceMemory = 4
-    profile.hardwareConcurrency = 6
+    profile.userAgent = FOLD_UA
+    profile.platform = 'Linux armv81l'
+    profile.deviceMemory = 12
+    profile.hardwareConcurrency = 8
   } else {
-    profile.userAgent = DESKTOP_UA
-    profile.platform = 'Win32'
+    profile.userAgent = buildDesktopUserAgent()
+    profile.platform = process.platform === 'darwin' ? 'MacIntel' : 'Win32'
   }
   return profile
 }
 
 export function getUserAgentForPreset(preset: WindowPreset | string): string {
-  return preset === 'vertical' ? MOBILE_UA : DESKTOP_UA
+  return preset === 'vertical' ? FOLD_UA : buildDesktopUserAgent()
 }
 
 export function isVerticalPreset(preset: WindowPreset | string): boolean {
@@ -37,5 +46,9 @@ export function isWidePreset(preset: WindowPreset | string): boolean {
 }
 
 export function usesSideTabs(preset: WindowPreset | string): boolean {
-  return preset === 'vertical' || preset === 'wide'
+  return preset === 'wide'
+}
+
+export function usesBottomTabs(preset: WindowPreset | string): boolean {
+  return preset === 'vertical'
 }

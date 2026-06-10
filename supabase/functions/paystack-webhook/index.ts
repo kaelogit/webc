@@ -68,19 +68,22 @@ Deno.serve(async (req) => {
     } else if (userId && purchaseType === 'premium') {
       const customer = data.customer as Record<string, unknown> | undefined
       const subscription = data.subscription as Record<string, unknown> | undefined
-      await supabase.from('subscriptions').upsert({
-        user_id: userId,
-        paystack_customer_code: customer?.customer_code ? String(customer.customer_code) : null,
-        paystack_subscription_code: subscription?.subscription_code
-          ? String(subscription.subscription_code)
-          : data.subscription_code
-            ? String(data.subscription_code)
-            : null,
-        plan: 'premium',
-        status: 'active',
-        trial_ends_at: null,
-        premium_trial_used: true
-      })
+      await supabase.from('subscriptions').upsert(
+        {
+          user_id: userId,
+          paystack_customer_code: customer?.customer_code ? String(customer.customer_code) : null,
+          paystack_subscription_code: subscription?.subscription_code
+            ? String(subscription.subscription_code)
+            : data.subscription_code
+              ? String(data.subscription_code)
+              : null,
+          plan: 'premium',
+          status: 'active',
+          trial_ends_at: null,
+          premium_trial_used: true
+        },
+        { onConflict: 'user_id' }
+      )
     }
   }
 
@@ -89,15 +92,18 @@ Deno.serve(async (req) => {
     const meta = (data.metadata ?? customer?.metadata ?? {}) as Record<string, unknown>
     const userId = metaString(meta, 'user_id')
     if (userId) {
-      await supabase.from('subscriptions').upsert({
-        user_id: userId,
-        paystack_customer_code: customer?.customer_code ? String(customer.customer_code) : null,
-        paystack_subscription_code: data.subscription_code ? String(data.subscription_code) : null,
-        plan: 'premium',
-        status: 'active',
-        trial_ends_at: null,
-        premium_trial_used: true
-      })
+      await supabase.from('subscriptions').upsert(
+        {
+          user_id: userId,
+          paystack_customer_code: customer?.customer_code ? String(customer.customer_code) : null,
+          paystack_subscription_code: data.subscription_code ? String(data.subscription_code) : null,
+          plan: 'premium',
+          status: 'active',
+          trial_ends_at: null,
+          premium_trial_used: true
+        },
+        { onConflict: 'user_id' }
+      )
     }
   }
 

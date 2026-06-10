@@ -1,6 +1,9 @@
 import { create } from 'zustand'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
+import { activateAccountSession, clearAccountSession, resumeAccountSession } from '../lib/accountSession'
 import type { User, Session } from '@supabase/supabase-js'
+
+let trackedUserId: string | null | undefined
 
 interface AuthState {
   user: User | null
@@ -9,6 +12,7 @@ interface AuthState {
   initialized: boolean
   isConfigured: boolean
   init: () => Promise<void>
+  handleAuthSessionChange: (session: Session | null) => Promise<void>
   signUp: (email: string, password: string, name: string) => Promise<{ error?: string }>
   signIn: (email: string, password: string) => Promise<{ error?: string }>
   signOut: () => Promise<void>
@@ -29,11 +33,42 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
 
     const { data } = await supabase.auth.getSession()
-    set({ session: data.session, user: data.session?.user ?? null, initialized: true })
+    const user = data.session?.user ?? null
+    trackedUserId = user?.id ?? null
+    set({ session: data.session, user, initialized: true })
+
+    if (user) {
+      void resumeAccountSession().catch(console.error)
+    }
 
     supabase.auth.onAuthStateChange((_event, session) => {
-      set({ session, user: session?.user ?? null })
+      void get().handleAuthSessionChange(session)
     })
+  },
+
+  handleAuthSessionChange: async (session: Session | null) => {
+    const nextUser = session?.user ?? null
+    const nextUserId = nextUser?.id ?? null
+    const prevUserId = trackedUserId
+
+    set({ session, user: nextUser })
+
+    if (prevUserId === undefined) {
+      trackedUserId = nextUserId
+      return
+    }
+
+    if (nextUserId === prevUserId) return
+
+    if (!nextUserId) {
+      await clearAccountSession()
+      trackedUserId = null
+      return
+    }
+
+    await clearAccountSession()
+    trackedUserId = nextUserId
+    await activateAccountSession()
   },
 
   signUp: async (email, password, name) => {
@@ -58,6 +93,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   signOut: async () => {
     if (supabase) await supabase.auth.signOut()
+    await clearAccountSession()
+    trackedUserId = null
     set({ user: null, session: null })
   },
 

@@ -7,6 +7,8 @@ import CountryFlag from '../../components/CountryFlag'
 import type { ProxyTestResult } from '@shared/proxyTest'
 import { isProxyActive } from '@shared/proxyExpiry'
 import ReportProxyModal from '../../components/ReportProxyModal'
+import MyProxyReports from '../../components/MyProxyReports'
+import { useReportStore } from '../../store/reportStore'
 import type { AppRecord, PurchasedProxyRecord } from '../../env'
 
 type Tab = 'shop' | 'mine'
@@ -323,12 +325,17 @@ export default function ProxyStorePage() {
   const [reportProxy, setReportProxy] = useState<{ id: string; label: string; created_at: string | null } | null>(
     null
   )
+  const fetchMyReports = useReportStore((s) => s.fetchMyReports)
 
   useEffect(() => {
     fetchInventory()
     fetchPurchased()
     syncFromCloud()
   }, [fetchInventory, fetchPurchased, syncFromCloud])
+
+  useEffect(() => {
+    if (tab === 'mine') void fetchMyReports()
+  }, [tab, fetchMyReports])
 
   useEffect(() => {
     setTestResult(null)
@@ -665,6 +672,11 @@ export default function ProxyStorePage() {
             </div>
             )}
 
+            <section>
+              <h3 className="text-xs font-semibold text-muted uppercase tracking-wider mb-3">Your reports</h3>
+              <MyProxyReports />
+            </section>
+
             <AppRoutingSection apps={apps} purchased={purchased} />
           </div>
         </div>
@@ -676,9 +688,10 @@ export default function ProxyStorePage() {
           proxyLabel={reportProxy.label}
           purchasedAt={reportProxy.created_at}
           onClose={() => setReportProxy(null)}
-          onSubmitted={() =>
-            setMessage('Report submitted. We will replace your proxy and you can Sync purchases when ready.')
-          }
+          onSubmitted={() => {
+            void useReportStore.getState().fetchMyReports()
+            setMessage('Report submitted. Check Your reports below for updates from support.')
+          }}
         />
       )}
     </div>

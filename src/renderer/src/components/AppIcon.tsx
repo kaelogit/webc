@@ -7,7 +7,12 @@ interface AppIconProps {
   className?: string
 }
 
-export default function AppIcon({ appId, name, iconUrl, className = 'w-full h-full object-cover' }: AppIconProps) {
+export default function AppIcon({
+  appId,
+  name,
+  iconUrl,
+  className = 'w-full h-full object-cover rounded-xl'
+}: AppIconProps) {
   const [failed, setFailed] = useState(false)
   const src = iconUrl && !failed ? iconUrl : null
 

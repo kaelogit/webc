@@ -3,6 +3,14 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
 import { useSubscriptionStore } from '../../store/subscriptionStore'
 import { getClientAdminEmails, isAdminEmail } from '@shared/admin'
+import {
+  formatTrialDaysLeft,
+  getPlanLabel,
+  getTrialPaySoonMessage,
+  isActiveTrial,
+  trialUrgencyTone
+} from '@shared/planDisplay'
+import { formatPrice, PREMIUM_MONTHLY_PRICE } from '@shared/pricing'
 
 export default function ProfilePage() {
   const navigate = useNavigate()
@@ -24,13 +32,15 @@ export default function ProfilePage() {
     if (user) fetchSubscription()
   }, [user, fetchSubscription])
 
-  const planLabel = isAdmin
-    ? 'Premium (Admin)'
-    : isPaidPremium
-      ? 'Premium'
-      : trialDaysRemaining != null && trialDaysRemaining > 0
-        ? `Free · Premium trial (${trialDaysRemaining}d left)`
-        : 'Free'
+  const onTrial = isActiveTrial(trialDaysRemaining)
+  const planLabel = getPlanLabel({ isAdmin, isPaidPremium, trialDaysRemaining })
+  const trialEndsAt = subscription?.trial_ends_at
+    ? new Date(subscription.trial_ends_at).toLocaleDateString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric'
+      })
+    : null
 
   const handleSignOut = async () => {
     await signOut()
@@ -71,9 +81,35 @@ export default function ProfilePage() {
             <section className="glass-panel p-5 space-y-3 text-sm">
               <div className="flex justify-between gap-4">
                 <span className="text-muted">Plan</span>
-                <span className="text-white text-right">{planLabel}</span>
+                <span className="text-white text-right font-medium">{planLabel}</span>
               </div>
-              {subscription?.status && (
+              {onTrial && trialDaysRemaining != null && (
+                <>
+                  <div className="flex justify-between gap-4">
+                    <span className="text-muted">Trial countdown</span>
+                    <span
+                      className={
+                        trialUrgencyTone(trialDaysRemaining) === 'urgent'
+                          ? 'text-amber-400 font-semibold'
+                          : 'text-accent-hover font-medium'
+                      }
+                    >
+                      {formatTrialDaysLeft(trialDaysRemaining)}
+                    </span>
+                  </div>
+                  {trialEndsAt && (
+                    <div className="flex justify-between gap-4">
+                      <span className="text-muted">Trial ends</span>
+                      <span className="text-white">{trialEndsAt}</span>
+                    </div>
+                  )}
+                  <p className="text-xs text-muted leading-relaxed pt-1 border-t border-border">
+                    {getTrialPaySoonMessage(trialDaysRemaining)} After that, you return to the free plan (
+                    {formatPrice(PREMIUM_MONTHLY_PRICE)}/mo for unlimited apps).
+                  </p>
+                </>
+              )}
+              {subscription?.status && !onTrial && (
                 <div className="flex justify-between gap-4">
                   <span className="text-muted">Status</span>
                   <span className="text-white capitalize">{subscription.status}</span>
@@ -92,7 +128,7 @@ export default function ProfilePage() {
                   to="/upgrade"
                   className="block text-center text-xs text-accent-hover hover:text-white mt-2 pt-3 border-t border-border"
                 >
-                  Upgrade to Premium →
+                  {onTrial ? 'Subscribe to keep Premium →' : 'Upgrade to Premium →'}
                 </Link>
               )}
             </section>

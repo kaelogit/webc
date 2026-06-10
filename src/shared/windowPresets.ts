@@ -16,14 +16,18 @@ export interface WindowPresetOption {
   aspect: number
 }
 
+/** Galaxy Z Fold inner screen (portrait) — unfolded, not a narrow phone strip */
+export const FOLD_INNER_WIDTH = 884
+export const FOLD_INNER_HEIGHT = 1104
+
 export const WINDOW_PRESETS: WindowPresetOption[] = [
   {
     id: 'vertical',
-    label: 'Vertical',
-    description: 'Phone-style tall window — Instagram, WhatsApp, mobile sites',
-    width: 390,
-    height: 844,
-    aspect: 390 / 844
+    label: 'Fold',
+    description: 'Unfolded foldable inner screen — Instagram, WhatsApp, mobile sites',
+    width: FOLD_INNER_WIDTH,
+    height: FOLD_INNER_HEIGHT,
+    aspect: FOLD_INNER_WIDTH / FOLD_INNER_HEIGHT
   },
   {
     id: 'classic',
@@ -63,6 +67,10 @@ export function getWindowPreset(id: WindowPreset): WindowPresetOption {
 
 export function getWindowPresetLabel(preset: WindowPreset | string): string {
   return getWindowPreset(normalizeWindowPreset(preset)).label
+}
+
+export function isFoldPreset(preset: WindowPreset | string): boolean {
+  return normalizeWindowPreset(preset) === 'vertical'
 }
 
 export function defaultWindowConfig(): WindowConfig {

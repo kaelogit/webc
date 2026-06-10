@@ -1,4 +1,5 @@
 import { TRACKER_BLOCK_COUNT } from '@shared/trackers'
+import { UI_COPY } from '@shared/uiCopy'
 import { useAppStore } from '../../store/appStore'
 
 const PROTECTIONS = [
@@ -37,7 +38,7 @@ export default function SecurityPage() {
         <section>
           <h2 className="text-white text-sm font-semibold mb-3">Your apps</h2>
           {apps.length === 0 ? (
-            <p className="text-sm text-gray-600">Install apps from the catalog to see their security status here.</p>
+            <p className="text-sm text-gray-600">{UI_COPY.securityEmpty}</p>
           ) : (
             <div className="space-y-2">
               {apps.map((app) => {
@@ -57,7 +58,7 @@ export default function SecurityPage() {
                   >
                     <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-sm shrink-0 overflow-hidden">
                       {app.icon_url ? (
-                        <img src={app.icon_url} alt="" className="w-full h-full object-cover" />
+                        <img src={app.icon_url} alt="" className="w-full h-full object-cover rounded-xl" />
                       ) : (
                         <span className="text-gray-400">{app.name.charAt(0)}</span>
                       )}

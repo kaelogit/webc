@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import AppCard from '../../components/AppCard'
 import CatalogModal from '../../components/CatalogModal'
 import AppSettingsModal from '../../components/AppSettingsModal'
@@ -7,9 +8,11 @@ import UnlockModal from '../../components/UnlockModal'
 import DisplayModeModal from '../../components/DisplayModeModal'
 import AppDetailsModal from '../../components/AppDetailsModal'
 import AppEditModal from '../../components/AppEditModal'
+import AppIcon from '../../components/AppIcon'
 import { useAppStore } from '../../store/appStore'
 import type { AppRecord } from '../../env'
 import { normalizeWindowPreset } from '@shared/windowPresets'
+import { UI_COPY } from '@shared/uiCopy'
 
 export default function Dashboard() {
   const {
@@ -24,8 +27,25 @@ export default function Dashboard() {
     fetchApps,
     confirmLayoutAndOpen,
     setAppLayout,
-    editApp
-  } = useAppStore()
+    editApp,
+    requestOpen
+  } = useAppStore(
+    useShallow((s) => ({
+      apps: s.apps,
+      appLimit: s.appLimit,
+      isPremium: s.isPremium,
+      loading: s.loading,
+      pendingUnlockAppId: s.pendingUnlockAppId,
+      pendingLayoutAppId: s.pendingLayoutAppId,
+      clearPendingUnlock: s.clearPendingUnlock,
+      clearPendingLayout: s.clearPendingLayout,
+      fetchApps: s.fetchApps,
+      confirmLayoutAndOpen: s.confirmLayoutAndOpen,
+      setAppLayout: s.setAppLayout,
+      editApp: s.editApp,
+      requestOpen: s.requestOpen
+    }))
+  )
   const [showCatalog, setShowCatalog] = useState(false)
   const [settingsApp, setSettingsApp] = useState<AppRecord | null>(null)
   const [lockApp, setLockApp] = useState<AppRecord | null>(null)
@@ -33,26 +53,57 @@ export default function Dashboard() {
   const [editAppRecord, setEditAppRecord] = useState<AppRecord | null>(null)
   const [changeDisplayApp, setChangeDisplayApp] = useState<AppRecord | null>(null)
   const [search, setSearch] = useState('')
+  const searchRef = useRef<HTMLInputElement>(null)
 
   const filtered = apps.filter((a) => a.name.toLowerCase().includes(search.toLowerCase()))
+  const recentApps = useMemo(
+    () =>
+      [...apps]
+        .filter((a) => a.last_opened)
+        .sort((a, b) => (b.last_opened ?? '').localeCompare(a.last_opened ?? ''))
+        .slice(0, 6),
+    [apps]
+  )
   const atLimit = !isPremium && apps.length >= appLimit
   const unlockApp = pendingUnlockAppId ? apps.find((a) => a.id === pendingUnlockAppId) : null
   const layoutApp = pendingLayoutAppId ? apps.find((a) => a.id === pendingLayoutAppId) : null
+  const showRecent = !search.trim() && recentApps.length > 0
+
+  useEffect(() => {
+    const focus = () => searchRef.current?.focus()
+    window.addEventListener('webcell:focus-search', focus)
+    return () => window.removeEventListener('webcell:focus-search', focus)
+  }, [])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return
+      const num = Number.parseInt(e.key, 10)
+      if (num >= 1 && num <= 9 && recentApps[num - 1]) {
+        e.preventDefault()
+        void requestOpen(recentApps[num - 1].id)
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [recentApps, requestOpen])
 
   return (
-    <div className="flex-1 bg-surface overflow-auto">
-      <div className="page-header flex items-center justify-between">
+    <div className="flex-1 bg-surface overflow-auto dashboard-scroll">
+      <div className="page-header flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="page-title">Your Apps</h1>
+          <h1 className="page-title">{UI_COPY.yourApps}</h1>
           <p className="page-subtitle">
-            {apps.length} installed
+            {UI_COPY.appsInstalled(apps.length)}
             {!isPremium && apps.length < appLimit && ` · ${appLimit - apps.length} slots left`}
+            <span className="hidden sm:inline text-muted-2"> · / search · Ctrl+K · Ctrl+1–9 recent</span>
           </p>
         </div>
         <div className="flex items-center gap-3">
           <input
+            ref={searchRef}
             className="input-field w-56"
-            placeholder="Search apps…"
+            placeholder="Search apps… ( / )"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -61,7 +112,7 @@ export default function Dashboard() {
             disabled={atLimit}
             className="btn-primary disabled:opacity-40"
           >
-            + Install App
+            {UI_COPY.addAppButton}
           </button>
         </div>
       </div>
@@ -70,41 +121,77 @@ export default function Dashboard() {
         {atLimit && (
           <div className="mb-6 p-4 rounded-xl border border-accent/25 bg-accent/5">
             <p className="text-white text-sm font-medium">You&apos;ve reached the free app limit</p>
-            <p className="text-muted text-xs mt-1">Upgrade to Premium for unlimited apps and cloud sync.</p>
+            <p className="text-muted text-xs mt-1">{UI_COPY.appLimitHint}</p>
           </div>
         )}
 
-        {loading ? (
+        {loading && apps.length === 0 ? (
           <div className="flex items-center justify-center h-48">
             <p className="text-muted text-sm">Loading apps…</p>
           </div>
-        ) : filtered.length === 0 ? (
+        ) : apps.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-[420px] text-center">
             <div className="w-20 h-20 rounded-2xl bg-surface-card border border-border flex items-center justify-center text-3xl text-muted mb-6">
               ⊞
             </div>
-            <h2 className="text-white text-xl font-bold">No apps yet</h2>
-            <p className="text-muted text-sm mt-2 max-w-sm leading-relaxed">
-              Install Instagram, Gmail, Slack and more — each with its own isolated session.
-            </p>
+            <h2 className="text-white text-xl font-bold">{UI_COPY.emptyTitle}</h2>
+            <p className="text-muted text-sm mt-2 max-w-sm leading-relaxed">{UI_COPY.emptyBody}</p>
             <button onClick={() => setShowCatalog(true)} className="btn-primary mt-6">
-              Browse Catalog
+              {UI_COPY.addFromCatalog}
+            </button>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-64 text-center">
+            <p className="text-white font-medium">No apps match &ldquo;{search}&rdquo;</p>
+            <button type="button" onClick={() => setSearch('')} className="text-sm text-accent-hover mt-3 hover:underline">
+              Clear search
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {filtered.map((app) => (
-              <AppCard
-                key={app.id}
-                app={app}
-                onOpenSettings={setSettingsApp}
-                onConfigureLock={setLockApp}
-                onViewDetails={setDetailsApp}
-                onEdit={setEditAppRecord}
-                onChangeDisplay={setChangeDisplayApp}
-              />
-            ))}
-          </div>
+          <>
+            {showRecent && (
+              <section className="mb-8">
+                <div className="flex items-center gap-2.5 mb-3">
+                  <h2 className="installed-section-title text-base">Recently opened</h2>
+                </div>
+                <div className="flex gap-3 overflow-x-auto pb-1">
+                  {recentApps.map((app) => (
+                    <button
+                      key={app.id}
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => void requestOpen(app.id)}
+                      className="recent-app-chip shrink-0"
+                      title={app.name}
+                    >
+                      <div className="w-10 h-10 rounded-xl overflow-hidden ring-1 ring-border">
+                        <AppIcon appId={app.id} name={app.name} iconUrl={app.icon_url} />
+                      </div>
+                      <span className="text-xs font-medium truncate max-w-[88px]">{app.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <div className="flex items-center gap-2.5 mb-5">
+              <h2 className="installed-section-title">{UI_COPY.installedSection}</h2>
+              <span className="installed-count">{filtered.length}</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {filtered.map((app) => (
+                <AppCard
+                  key={app.id}
+                  app={app}
+                  onOpenSettings={setSettingsApp}
+                  onConfigureLock={setLockApp}
+                  onViewDetails={setDetailsApp}
+                  onEdit={setEditAppRecord}
+                  onChangeDisplay={setChangeDisplayApp}
+                />
+              ))}
+            </div>
+          </>
         )}
       </div>
 

@@ -7,3 +7,11 @@ declare global {
 }
 
 export type { AppRecord, SpaceRecord, PurchasedProxyRecord }
+
+interface ImportMetaEnv {
+  readonly VITE_MS_STORE?: string
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv
+}

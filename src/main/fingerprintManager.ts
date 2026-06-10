@@ -1,68 +1,31 @@
-import { createHash } from 'crypto'
+import { app, screen } from 'electron'
+import os from 'os'
 import type { FingerprintProfile } from '../shared/fingerprint'
+import { buildDesktopUserAgent } from '../shared/deviceProfile'
 
-const USER_AGENTS = [
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0',
-  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-]
-
-const SCREENS = [
-  { width: 1920, height: 1080, colorDepth: 24 },
-  { width: 1366, height: 768, colorDepth: 24 },
-  { width: 1536, height: 864, colorDepth: 24 },
-  { width: 1440, height: 900, colorDepth: 24 },
-  { width: 2560, height: 1440, colorDepth: 24 }
-]
-
-const TIMEZONES = [
-  'America/New_York',
-  'America/Chicago',
-  'America/Los_Angeles',
-  'Europe/London',
-  'Europe/Paris',
-  'Europe/Berlin',
-  'Asia/Tokyo',
-  'Asia/Singapore',
-  'Australia/Sydney'
-]
-
-const LANGUAGES = ['en-US', 'en-GB', 'fr-FR', 'de-DE', 'es-ES', 'pt-BR', 'ja-JP']
-
-const WEBGL = [
-  { vendor: 'Intel Inc.', renderer: 'Intel Iris OpenGL Engine' },
-  { vendor: 'Google Inc. (NVIDIA)', renderer: 'ANGLE (NVIDIA GeForce GTX 1060 Direct3D11 vs_5_0 ps_5_0)' },
-  { vendor: 'Google Inc. (Intel)', renderer: 'ANGLE (Intel UHD Graphics 630 Direct3D11 vs_5_0 ps_5_0)' }
-]
-
-function seedIndex(seed: string, offset: number, mod: number): number {
-  const hex = createHash('md5').update(seed).digest('hex')
-  return parseInt(hex.slice(offset, offset + 4), 16) % mod
-}
-
-export function generateFingerprintProfile(appId: string): FingerprintProfile {
-  const ua = USER_AGENTS[seedIndex(appId, 0, USER_AGENTS.length)]
-  const isMac = ua.includes('Macintosh')
-  const screen = SCREENS[seedIndex(appId, 4, SCREENS.length)]
-  const language = LANGUAGES[seedIndex(appId, 8, LANGUAGES.length)]
-  const webgl = WEBGL[seedIndex(appId, 12, WEBGL.length)]
-  const hex = createHash('md5').update(appId).digest('hex')
+/** System-aligned profile for the Security page — not used to spoof the browser. */
+export function generateFingerprintProfile(_appId: string): FingerprintProfile {
+  const primary = screen.getPrimaryDisplay()
+  const locale = app.getLocale().replace('_', '-')
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
   return {
-    userAgent: ua,
-    platform: isMac ? 'MacIntel' : ua.includes('Linux') ? 'Linux x86_64' : 'Win32',
-    language,
-    languages: [language, 'en'],
-    timezone: TIMEZONES[seedIndex(appId, 16, TIMEZONES.length)],
-    screen,
-    hardwareConcurrency: [4, 6, 8, 12][seedIndex(appId, 20, 4)],
-    deviceMemory: [4, 8, 16][seedIndex(appId, 24, 3)],
-    webglVendor: webgl.vendor,
-    webglRenderer: webgl.renderer,
-    canvasNoise: parseInt(hex.slice(0, 8), 16),
-    audioNoise: parseInt(hex.slice(8, 12), 16) / 100000
+    userAgent: buildDesktopUserAgent(),
+    platform: process.platform === 'darwin' ? 'MacIntel' : process.platform === 'win32' ? 'Win32' : 'Linux x86_64',
+    language: locale,
+    languages: [locale, locale.split('-')[0] || 'en'],
+    timezone,
+    screen: {
+      width: primary.size.width,
+      height: primary.size.height,
+      colorDepth: 24
+    },
+    hardwareConcurrency: Math.max(1, os.cpus().length),
+    deviceMemory: 8,
+    webglVendor: '',
+    webglRenderer: '',
+    canvasNoise: 0,
+    audioNoise: 0
   }
 }
 

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { AppRecord } from '../env'
+import Modal from './Modal'
 
 interface AppEditModalProps {
   app: AppRecord
@@ -24,28 +25,25 @@ export default function AppEditModal({ app, onClose, onSave }: AppEditModalProps
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4">
-      <div className="glass-panel w-full max-w-md shadow-2xl">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-          <h2 className="text-white font-semibold">Edit app</h2>
-          <button onClick={onClose} className="btn-icon">
-            ✕
-          </button>
+    <Modal title="Edit app" onClose={onClose} size="md">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="text-xs text-muted uppercase tracking-wider">Name</label>
+          <input className="input-field mt-1" value={name} onChange={(e) => setName(e.target.value)} required />
         </div>
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <div>
-            <label className="text-xs text-muted uppercase tracking-wider">Name</label>
-            <input className="input-field mt-1" value={name} onChange={(e) => setName(e.target.value)} required />
-          </div>
-          <div>
-            <label className="text-xs text-muted uppercase tracking-wider">URL</label>
-            <input className="input-field mt-1 font-mono text-xs" value={url} onChange={(e) => setUrl(e.target.value)} required />
-          </div>
-          <button type="submit" disabled={saving} className="btn-primary w-full">
-            {saving ? 'Saving…' : 'Save'}
-          </button>
-        </form>
-      </div>
-    </div>
+        <div>
+          <label className="text-xs text-muted uppercase tracking-wider">URL</label>
+          <input
+            className="input-field mt-1 font-mono text-xs"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            required
+          />
+        </div>
+        <button type="submit" disabled={saving} className="btn-primary w-full">
+          {saving ? 'Saving…' : 'Save'}
+        </button>
+      </form>
+    </Modal>
   )
 }

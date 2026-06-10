@@ -7,6 +7,10 @@ import { useThemeStore } from '../../store/themeStore'
 import { usePreferencesStore } from '../../store/preferencesStore'
 import { THEMES, LIGHT_THEME_IDS, DARK_THEME_IDS, type ThemeId } from '@shared/themes'
 import { SEARCH_ENGINES } from '@shared/preferences'
+import { toast } from '../../store/toastStore'
+import { UI_COPY } from '@shared/uiCopy'
+import { isMicrosoftStoreBuild } from '@shared/storeBuild'
+import { MS_STORE_UPDATE_URL } from '@shared/storeProduct'
 
 type Section = 'general' | 'appearance' | 'downloads' | 'sync' | 'system' | 'storage' | 'about'
 
@@ -105,22 +109,41 @@ export default function SettingsPage() {
   const { theme, setTheme } = useThemeStore()
   const { prefs, loaded, load, update, pickDownloadFolder } = usePreferencesStore()
   const [section, setSection] = useState<Section>('general')
+  const [appVersion, setAppVersion] = useState('…')
+  const [updateChecking, setUpdateChecking] = useState(false)
   const [clearing, setClearing] = useState<string | null>(null)
-  const [msg, setMsg] = useState('')
   const [savingPref, setSavingPref] = useState(false)
 
   useEffect(() => {
     void load()
     void fetchApps()
+    void window.webcell.app.getVersion().then(setAppVersion)
   }, [load, fetchApps])
+
+  const handleCheckUpdates = async () => {
+    setUpdateChecking(true)
+    try {
+      const state = await window.webcell.updates.check()
+      if (state.phase === 'available' || state.phase === 'ready') {
+        toast.success(`Update available: v${state.latestVersion}`)
+      } else if (state.phase === 'not-available') {
+        toast.success('You are on the latest version.')
+      } else if (state.phase === 'error') {
+        toast.error(state.error ?? 'Update check failed')
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Update check failed')
+    } finally {
+      setUpdateChecking(false)
+    }
+  }
 
   const savePref = async (updates: Parameters<typeof update>[0]) => {
     setSavingPref(true)
-    setMsg('')
     try {
       await update(updates)
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Could not save setting')
+      toast.error(err instanceof Error ? err.message : 'Could not save setting')
     } finally {
       setSavingPref(false)
     }
@@ -128,12 +151,11 @@ export default function SettingsPage() {
 
   const handleClear = async (appId: string, scope: 'cache' | 'cookies' | 'storage' | 'all') => {
     setClearing(`${appId}-${scope}`)
-    setMsg('')
     try {
       await window.webcell.apps.clearStorage({ appId, scope })
-      setMsg('Storage cleared. Reload the app window to see changes.')
+      toast.success('Storage cleared. Reload the app window to see changes.')
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Could not clear storage')
+      toast.error(err instanceof Error ? err.message : 'Could not clear storage')
     } finally {
       setClearing(null)
     }
@@ -174,8 +196,6 @@ export default function SettingsPage() {
         </div>
 
         <div className="p-8 max-w-2xl space-y-6">
-          {msg && <div className="alert-info text-sm">{msg}</div>}
-
           {section === 'general' && (
             <>
               <SettingCard title="Search">
@@ -288,6 +308,16 @@ export default function SettingsPage() {
                 disabled={savingPref}
                 label="Launch WebCell at Windows login"
               />
+              <Toggle
+                checked={prefs.backgroundNotifications}
+                onChange={(backgroundNotifications) => void savePref({ backgroundNotifications })}
+                disabled={savingPref}
+                label={UI_COPY.backgroundNotifyLabel}
+              />
+              <p className="text-xs text-muted leading-relaxed">
+                Keeps each app session alive in the background so sites like Instagram can send alerts even when the
+                app window is closed. Uses extra memory — disable per app in App Settings if needed.
+              </p>
               <p className="text-xs text-muted">
                 Security features (fingerprint isolation, tracker blocking, proxy routing, app lock) are managed on
                 the{' '}
@@ -305,7 +335,7 @@ export default function SettingsPage() {
                 Each app has an isolated browser profile. Clear data without affecting other apps.
               </p>
               {apps.length === 0 ? (
-                <p className="text-sm text-muted">No apps installed yet.</p>
+                <p className="text-sm text-muted">{UI_COPY.settingsNoApps}</p>
               ) : (
                 <div className="space-y-3">
                   {apps.map((app) => (
@@ -333,8 +363,32 @@ export default function SettingsPage() {
 
           {section === 'about' && (
             <SettingCard title="About WebCell">
-              <p className="text-sm text-white">WebCell v0.4.1</p>
+              <p className="text-sm text-white">WebCell v{appVersion}</p>
               <p className="text-xs text-muted mt-1">Your app data is stored locally on this device.</p>
+              <div className="flex flex-wrap gap-2 mt-4">
+                <button
+                  type="button"
+                  onClick={() => void handleCheckUpdates()}
+                  disabled={updateChecking}
+                  className="btn-secondary text-sm disabled:opacity-50"
+                >
+                  {updateChecking ? 'Checking…' : 'Check for updates'}
+                </button>
+                {isMicrosoftStoreBuild() && (
+                  <button
+                    type="button"
+                    onClick={() => void window.webcell.shell.openExternal(MS_STORE_UPDATE_URL)}
+                    className="btn-secondary text-sm"
+                  >
+                    Open Microsoft Store
+                  </button>
+                )}
+              </div>
+              {isMicrosoftStoreBuild() && (
+                <p className="text-xs text-muted mt-2">
+                  Store installs update through the Microsoft Store after we publish a new package.
+                </p>
+              )}
               <ul className="text-xs text-muted mt-4 space-y-1 list-disc pl-4">
                 <li>Built-in Proxy Store and SMS Store</li>
                 <li>Per-app browser isolation and optional PIN lock</li>
